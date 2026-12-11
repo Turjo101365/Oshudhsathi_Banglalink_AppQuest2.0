@@ -105,11 +105,11 @@ Append `?token=<APPLINK_WEBHOOK_TOKEN>` to each URL you register:
 
 | Applink setting | URL |
 | --- | --- |
-| USSD receive | `https://oushodhsathi-applink-api.onrender.com/applink/ussd/receive` |
-| SMS receive | `https://oushodhsathi-applink-api.onrender.com/applink/sms/receive` |
-| SMS delivery report | `https://oushodhsathi-applink-api.onrender.com/applink/sms/report` |
-| Subscription notification | `https://oushodhsathi-applink-api.onrender.com/applink/subscription/notify` |
-| CaaS charging notification | `https://oushodhsathi-applink-api.onrender.com/applink/caas/notify` |
+| USSD receive | `https://oushodhsathi-api-aeg0.onrender.com/applink/ussd/receive` |
+| SMS receive | `https://oushodhsathi-api-aeg0.onrender.com/applink/sms/receive` |
+| SMS delivery report | `https://oushodhsathi-api-aeg0.onrender.com/applink/sms/report` |
+| Subscription notification | `https://oushodhsathi-api-aeg0.onrender.com/applink/subscription/notify` |
+| CaaS charging notification | `https://oushodhsathi-api-aeg0.onrender.com/applink/caas/notify` |
 
 Then set `APPLINK_APP_ID`, `APPLINK_PASSWORD` and `APPLINK_USSD_CODE` on the API service: the same code
 switches from the simulator to live Applink. All settings: [CONFIGURATION.md](CONFIGURATION.md).

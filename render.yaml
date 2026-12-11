@@ -1,17 +1,17 @@
 # Render Blueprint: OushodhSathi on Banglalink Applink (AppQuest 2.0). New → Blueprint → pick this repo.
 # Secrets marked `sync: false` are entered in the Render dashboard, never committed.
 #
-#   oushodhsathi-applink-api   FastAPI: the medicine-safety service plus the Applink layer (USSD, SMS, OTP,
+#   oushodhsathi-api           FastAPI: the medicine-safety service plus the Applink layer (USSD, SMS, OTP,
 #                              Subscription, CaaS). DEMO_MODE=true: the invented demo household, the shared
 #                              demo reviewer token and the /phone simulator. Without APPLINK_APP_ID and
 #                              APPLINK_PASSWORD every Applink call runs in the simulator.
-#   oushodhsathi-applink       Next.js frontend (family app, /phone demo, /login, reviewer dashboard).
+#   oushodhsathi               Next.js frontend (family app, /phone demo, /login, reviewer dashboard).
 #
 # Free plan: no persistent disk. Without DATABASE_URL the API uses SQLite, which resets on every restart; the
 # start command then re-seeds the demo household. Set DATABASE_URL (Postgres) to keep real families' data.
 services:
   - type: web
-    name: oushodhsathi-applink-api
+    name: oushodhsathi-api
     runtime: python
     rootDir: backend
     plan: free
@@ -34,9 +34,9 @@ services:
       - key: EMBEDDINGS_DISABLED
         value: "1"
       - key: CORS_ORIGINS
-        value: https://oushodhsathi-applink.onrender.com
+        value: https://oushodhsathi.onrender.com
       - key: PUBLIC_APP_URL
-        value: https://oushodhsathi-applink.onrender.com
+        value: https://oushodhsathi.onrender.com
       # Banglalink Applink
       - key: APPLINK_SCHEDULER   # reminders and missed-dose alerts every 5 minutes, in-process
         value: "1"
@@ -61,7 +61,7 @@ services:
         sync: false
 
   - type: web
-    name: oushodhsathi-applink
+    name: oushodhsathi
     runtime: node
     rootDir: frontend
     plan: free
@@ -73,8 +73,8 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: NEXT_PUBLIC_API_URL
-        value: https://oushodhsathi-applink-api.onrender.com
+        value: https://oushodhsathi-api-aeg0.onrender.com
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://oushodhsathi-applink.onrender.com
+        value: https://oushodhsathi.onrender.com
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
