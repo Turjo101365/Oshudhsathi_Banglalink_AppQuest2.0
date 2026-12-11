@@ -1,0 +1,771 @@
+"""Persistence. Tables: patients, items, flags, reviews, cache, bp_readings.
+
+SQLite (stdlib sqlite3) by default; Postgres (psycopg 3) when DATABASE_URL is set, so data
+survives restarts on hosts without a disk. Both run the same SQL: `?` placeholders become
+`%s` on Postgres, inserts use RETURNING id, upserts use ON CONFLICT.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import secrets
+import sqlite3
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .models import (
+    CONSENT_VERSION, Flag, MedicineItem, MedicineItemIn, Patient, PatientIn, ReviewerAccount, ReviewIn,
+    StoredFlag,
+)
+
+DEFAULT_DB = Path(__file__).resolve().parent.parent / "oushodh.db"
+
+TABLES = ("wa_inbound", "wa_messages", "wa_checkins", "call_attempts", "call_schedules", "dose_events", "kidney_tests", "notifications", "reviewers", "activity", "sathi_events", "questions", "bp_readings", "reviews", "flags", "items", "cache", "patients")
+
+# {id}: auto-increment key, {ref}: foreign key column, {real}: floating point
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS patients (
+  id {id}, name TEXT NOT NULL, name_bn TEXT, age INTEGER NOT NULL,
+  district TEXT, conditions TEXT NOT NULL DEFAULT '[]', is_demo INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, last_checked_at TEXT, family_key TEXT
+);
+CREATE TABLE IF NOT EXISTS items (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id),
+  brand TEXT NOT NULL, strength TEXT, form TEXT, expiry TEXT, prescriber TEXT, source TEXT,
+  confidence {real} NOT NULL DEFAULT 1, schedule TEXT NOT NULL DEFAULT '[]',
+  pills_left INTEGER, doses_per_day {real},
+  generic TEXT, drug_class TEXT, match_method TEXT NOT NULL DEFAULT 'not_found',
+  match_score {real}, match_source TEXT, prompt_version TEXT, model_id TEXT,
+  confirmed INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS flags (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id),
+  key TEXT NOT NULL, code TEXT NOT NULL, severity TEXT NOT NULL, item_ids TEXT NOT NULL,
+  evidence TEXT NOT NULL, routed_to TEXT NOT NULL, data_source TEXT NOT NULL,
+  meta TEXT NOT NULL DEFAULT '{{}}', status TEXT NOT NULL DEFAULT 'pending_review',
+  active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL,
+  reviewer TEXT, note TEXT, reviewed_at TEXT, explanation_bn TEXT,
+  UNIQUE (patient_id, key)
+);
+CREATE TABLE IF NOT EXISTS reviews (
+  id {id}, flag_id {ref} NOT NULL REFERENCES flags(id),
+  status TEXT NOT NULL, reviewer TEXT NOT NULL, note TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cache (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS bp_readings (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id),
+  taken_on TEXT NOT NULL, systolic INTEGER NOT NULL, diastolic INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS questions (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id),
+  text TEXT NOT NULL, created_at TEXT NOT NULL,
+  reply TEXT, replied_by TEXT, replied_at TEXT, reply_seen_at TEXT
+);
+CREATE TABLE IF NOT EXISTS activity (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), kind TEXT NOT NULL, n INTEGER,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sathi_events (
+  id {id}, patient_id {ref}, kind TEXT NOT NULL, lang TEXT, guide_ids TEXT,
+  latency_ms INTEGER, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reviewers (
+  id {id}, name TEXT NOT NULL, role TEXT NOT NULL, reg_no TEXT,
+  token_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, revoked_at TEXT
+);
+CREATE TABLE IF NOT EXISTS dose_events (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), item_id {ref} NOT NULL REFERENCES items(id),
+  day TEXT NOT NULL, slot TEXT NOT NULL, status TEXT NOT NULL, recorded_at TEXT NOT NULL,
+  UNIQUE (patient_id, item_id, day, slot)
+);
+CREATE TABLE IF NOT EXISTS kidney_tests (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), taken_on TEXT NOT NULL,
+  creatinine_mg_dl {real} NOT NULL, entered_by TEXT, source TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notifications (
+  id {id}, patient_id {ref} NOT NULL, kind TEXT NOT NULL, period TEXT NOT NULL, sent_at TEXT NOT NULL,
+  UNIQUE (patient_id, kind, period)
+);
+CREATE TABLE IF NOT EXISTS call_schedules (
+  patient_id {ref} PRIMARY KEY REFERENCES patients(id), phone_enc TEXT, local_time TEXT NOT NULL,
+  slots TEXT NOT NULL DEFAULT '[]', consent_at TEXT NOT NULL, consent_by TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS call_attempts (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), day TEXT NOT NULL, scheduled_for TEXT NOT NULL,
+  attempt_no INTEGER NOT NULL, status TEXT NOT NULL, provider TEXT NOT NULL, provider_call_id TEXT UNIQUE,
+  steps TEXT NOT NULL DEFAULT '[]', step_index INTEGER NOT NULL DEFAULT 0, repeated INTEGER NOT NULL DEFAULT 0,
+  seq INTEGER NOT NULL DEFAULT 0, answers TEXT NOT NULL DEFAULT '{{}}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS wa_checkins (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), day TEXT NOT NULL, provider TEXT NOT NULL,
+  status TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'daily', slots TEXT NOT NULL DEFAULT '[]',
+  answers TEXT NOT NULL DEFAULT '{{}}', transcript TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS wa_messages (
+  wamid TEXT PRIMARY KEY, checkin_id {ref} NOT NULL REFERENCES wa_checkins(id), created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS wa_inbound (
+  message_id TEXT PRIMARY KEY, received_at TEXT NOT NULL
+);
+"""
+
+# Columns added after the first release. Applied to fresh and existing databases alike.
+ADDED_COLUMNS = {
+    "patients": {
+        "family_key": "TEXT",
+        "results_seen_at": "TEXT",        # family opened confirmed results
+        "passport_seen_at": "TEXT",       # family opened or printed the passport
+        "allergies": "TEXT NOT NULL DEFAULT '[]'",
+        "allergies_confirmed_by": "TEXT",  # pharmacist who confirmed the family's list
+        "allergies_confirmed_at": "TEXT",
+        "emergency_contact_name": "TEXT",
+        "emergency_contact_phone": "TEXT",
+        "emergency_token": "TEXT",        # read-only emergency page; the family can revoke it
+        "last_visit_at": "TEXT",          # last doctor visit the family marked
+        "visit_questions": "TEXT NOT NULL DEFAULT '[]'",  # the family's questions for the next visit
+        "ramadan_status": "TEXT",          # requested | approved (empty: no Ramadan plan)
+        "ramadan_requested_at": "TEXT",
+        "ramadan_note": "TEXT",            # the clinician's note with the approved plan
+        "ramadan_approved_by": "TEXT",
+        "ramadan_approved_at": "TEXT",
+        "family_email": "TEXT",            # optional; only for "results ready" and the weekly report
+        "email_opt_in": "INTEGER NOT NULL DEFAULT 0",
+        "consent_at": "TEXT",              # the family accepted the privacy notice at /start
+        "consent_version": "TEXT",
+        "key_rotated_at": "TEXT",
+        "sex": "TEXT",                     # female | male, for eGFR; optional
+    },
+    "items": {
+        "purpose": "TEXT",                # what it is for, written by the reviewing pharmacist
+        "purpose_bn": "TEXT",
+        "stopped": "INTEGER NOT NULL DEFAULT 0",  # marked stopped/duplicate by the reviewer
+        "stopped_by": "TEXT",
+        "stopped_at": "TEXT",
+        "set_aside": "INTEGER NOT NULL DEFAULT 0",  # family put the strip away (expired or stopped)
+        "per_dose": "INTEGER NOT NULL DEFAULT 1",   # tablets each time
+        "schedule_approved_by": "TEXT",
+        "schedule_approved_at": "TEXT",
+        "ramadan_slots": "TEXT NOT NULL DEFAULT '[]'",  # sehri / iftar, set only by a reviewer
+        "prescriber_kind": "TEXT NOT NULL DEFAULT 'unknown'",  # doctor | village_doctor | drug_shop | self | unknown
+        "second_read": "TEXT",  # JSON: the OCR second reader's verdict on strength and expiry (app/ocr_check.py)
+    },
+    "flags": {"opened_at": "TEXT", "reviewer_id": "{ref}", "checklist": "TEXT NOT NULL DEFAULT '[]'"},  # opened_at: review-time evidence
+    "reviews": {"seconds": "{real}", "reviewer_id": "{ref}", "checklist": "TEXT NOT NULL DEFAULT '[]'"},  # seconds: opened -> decided
+    "bp_readings": {"pulse": "INTEGER", "source": "TEXT"},
+    "dose_events": {"source": "TEXT NOT NULL DEFAULT 'app'"},  # app | call | whatsapp (the daily check-in)
+    "call_schedules": {"channel": "TEXT NOT NULL DEFAULT 'call'"},  # call | whatsapp
+}
+
+SQLITE_TYPES = {"id": "INTEGER PRIMARY KEY", "ref": "INTEGER", "real": "REAL"}
+PG_TYPES = {"id": "BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY", "ref": "BIGINT", "real": "DOUBLE PRECISION"}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def new_family_key() -> str:
+    return secrets.token_urlsafe(16)
+
+
+def token_hash(token: str) -> str:
+    """Reviewer tokens are stored only as a SHA-256 hash: a database leak does not leak logins."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+class Store:
+    def __init__(self, path: str | Path | None = None, url: str | None = None):
+        # an explicit path (tests, scripts) always means SQLite
+        self.url = url or (None if path else os.getenv("DATABASE_URL") or None)
+        self.pg = bool(self.url)
+        self.path = None if self.pg else str(path or os.getenv("OUSHODH_DB") or DEFAULT_DB)
+        self._lock = threading.RLock()
+        self._connect()
+        self._migrate()
+
+    # ---- connection and dialect -----------------------------------------
+    def _connect(self) -> None:
+        if self.pg:
+            import psycopg
+            from psycopg.rows import dict_row
+
+            # prepare_threshold=None: poolers in transaction mode (Supabase :6543) reject prepared statements
+            self.db = psycopg.connect(self.url, row_factory=dict_row, prepare_threshold=None, connect_timeout=10)
+        else:
+            self.db = sqlite3.connect(self.path, check_same_thread=False)
+            self.db.row_factory = sqlite3.Row
+            self.db.execute("PRAGMA foreign_keys = ON")
+
+    def _migrate(self) -> None:
+        types = PG_TYPES if self.pg else SQLITE_TYPES
+        with self._lock:
+            if self.pg:
+                self.db.execute(SCHEMA.format(**types))
+            else:
+                self.db.executescript(SCHEMA.format(**types))
+            for table, cols in ADDED_COLUMNS.items():
+                if self.pg:
+                    for col, ddl in cols.items():
+                        self.db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {ddl.format(**types)}")
+                else:
+                    have = {r["name"] for r in self.db.execute(f"PRAGMA table_info({table})")}
+                    for col, ddl in cols.items():
+                        if col not in have:
+                            self.db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl.format(**types)}")
+            self.db.commit()
+        # households created before private links existed get one now
+        for r in self._all("SELECT id FROM patients WHERE family_key IS NULL"):
+            self._exec("UPDATE patients SET family_key = ? WHERE id = ?", (new_family_key(), r["id"]))
+
+    def _sql(self, sql: str) -> str:
+        return sql.replace("?", "%s") if self.pg else sql
+
+    def _run(self, fn):
+        """Runs fn() under the lock and commits; rolls back on error. On Postgres a dropped
+        connection (idle pooler timeout, database resumed) is reopened once and retried."""
+        with self._lock:
+            for attempt in (0, 1):
+                try:
+                    out = fn()
+                    self.db.commit()
+                    return out
+                except Exception as e:
+                    if self.pg and attempt == 0 and _is_disconnect(e):
+                        self._connect()
+                        continue
+                    try:
+                        self.db.rollback()
+                    except Exception:  # noqa: BLE001 - the original error matters, not this one
+                        pass
+                    raise
+
+    def _exec(self, sql: str, args: tuple = ()) -> int:
+        """Returns the number of rows changed."""
+        return self._run(lambda: self.db.execute(self._sql(sql), args).rowcount)
+
+    def _insert(self, sql: str, args: tuple = ()) -> int:
+        """INSERT ... RETURNING id; returns the new id."""
+        return self._run(lambda: self.db.execute(self._sql(sql + " RETURNING id"), args).fetchone()["id"])
+
+    def _all(self, sql: str, args: tuple = ()) -> list[dict]:
+        return self._run(lambda: [dict(r) for r in self.db.execute(self._sql(sql), args).fetchall()])
+
+    def _many(self, statements: list[tuple[str, tuple]]) -> None:
+        """Several statements in one transaction."""
+        def go():
+            for sql, args in statements:
+                self.db.execute(self._sql(sql), args)
+        self._run(go)
+
+    def reset(self) -> None:
+        """Drops every table and recreates the schema (seed_demo.py --reset)."""
+        self._many([(f"DROP TABLE IF EXISTS {t}", ()) for t in TABLES])
+        self._migrate()
+
+    def close(self) -> None:
+        self.db.close()
+
+    # ---- patients -------------------------------------------------------
+    def _patient(self, r: dict) -> Patient:
+        d = {k: v for k, v in r.items() if k in Patient.model_fields}
+        d["conditions"] = json.loads(r["conditions"])
+        d["allergies"] = json.loads(r.get("allergies") or "[]")
+        d["visit_questions"] = json.loads(r.get("visit_questions") or "[]")
+        d["is_demo"] = bool(r["is_demo"])
+        d["email_opt_in"] = bool(r.get("email_opt_in"))
+        return Patient(**d)
+
+    def update_patient(self, pid: int, **fields) -> Patient | None:
+        for col in ("allergies", "visit_questions"):
+            if col in fields:
+                fields[col] = json.dumps(fields[col], ensure_ascii=False)
+        if "email_opt_in" in fields:
+            fields["email_opt_in"] = int(bool(fields["email_opt_in"]))
+        if fields:
+            sets = ", ".join(f"{k} = ?" for k in fields)
+            self._exec(f"UPDATE patients SET {sets} WHERE id = ?", (*fields.values(), pid))
+        return self.get_patient(pid)
+
+    def emergency_token(self, pid: int) -> str | None:
+        rows = self._all("SELECT emergency_token FROM patients WHERE id = ?", (pid,))
+        return rows[0]["emergency_token"] if rows else None
+
+    def patient_by_emergency_token(self, token: str) -> Patient | None:
+        rows = self._all("SELECT * FROM patients WHERE emergency_token = ?", (token,))
+        return self._patient(rows[0]) if rows else None
+
+    def create_patient(self, p: PatientIn, family_email: str | None = None, email_opt_in: bool = False,
+                       consent: bool = False) -> Patient:
+        ts = now()
+        pid = self._insert(
+            "INSERT INTO patients (name, name_bn, age, district, conditions, is_demo, created_at, family_key, "
+            "family_email, email_opt_in, consent_at, consent_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (p.name, p.name_bn, p.age, p.district, json.dumps(p.conditions), int(p.is_demo), ts, new_family_key(),
+             family_email, int(bool(family_email and email_opt_in)),
+             ts if consent else None, CONSENT_VERSION if consent else None),
+        )
+        return self.get_patient(pid)  # type: ignore[return-value]
+
+    def rotate_family_key(self, pid: int) -> str:
+        """A new private link; the old one stops working at once (a link was shared too widely)."""
+        key = new_family_key()
+        self._exec("UPDATE patients SET family_key = ?, key_rotated_at = ? WHERE id = ?", (key, now(), pid))
+        return key
+
+    def delete_household(self, pid: int) -> None:
+        """Everything about a household is removed, then the household itself (the family's right to delete)."""
+        self.reset_household(pid)
+        self._many([
+            ("DELETE FROM notifications WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM patients WHERE id = ?", (pid,)),
+        ])
+
+    def get_patient(self, pid: int) -> Patient | None:
+        rows = self._all("SELECT * FROM patients WHERE id = ?", (pid,))
+        return self._patient(rows[0]) if rows else None
+
+    def family_key(self, pid: int) -> str | None:
+        rows = self._all("SELECT family_key FROM patients WHERE id = ?", (pid,))
+        return rows[0]["family_key"] if rows else None
+
+    def list_patients(self) -> list[Patient]:
+        return [self._patient(r) for r in self._all("SELECT * FROM patients ORDER BY id")]
+
+    def mark_checked(self, pid: int) -> None:
+        self._exec("UPDATE patients SET last_checked_at = ? WHERE id = ?", (now(), pid))
+
+    # ---- items ----------------------------------------------------------
+    def _item(self, r: dict) -> MedicineItem:
+        d = dict(r)
+        d["schedule"] = json.loads(d["schedule"])
+        d["ramadan_slots"] = json.loads(d.get("ramadan_slots") or "[]")
+        d["second_read"] = json.loads(d["second_read"]) if d.get("second_read") else None
+        for b in ("confirmed", "stopped", "set_aside"):
+            d[b] = bool(d[b])
+        return MedicineItem(**d)
+
+    def add_item(self, pid: int, item: MedicineItemIn, **match) -> MedicineItem:
+        """`match` holds generic, drug_class, match_method, match_score, match_source,
+        prompt_version, model_id, confirmed."""
+        cols = dict(item.model_dump(), **match)
+        cols["schedule"] = json.dumps(cols.get("schedule") or [])
+        if isinstance(cols.get("second_read"), dict):
+            cols["second_read"] = json.dumps(cols["second_read"])
+        cols["confirmed"] = int(bool(cols.get("confirmed", False)))
+        cols["patient_id"] = pid
+        cols["created_at"] = now()
+        names = ", ".join(cols)
+        marks = ", ".join("?" for _ in cols)
+        item_id = self._insert(f"INSERT INTO items ({names}) VALUES ({marks})", tuple(cols.values()))
+        return self.get_item(item_id)  # type: ignore[return-value]
+
+    def get_item(self, item_id: int) -> MedicineItem | None:
+        rows = self._all("SELECT * FROM items WHERE id = ?", (item_id,))
+        return self._item(rows[0]) if rows else None
+
+    def list_items(self, pid: int, confirmed_only: bool = False) -> list[MedicineItem]:
+        sql = "SELECT * FROM items WHERE patient_id = ?" + (" AND confirmed = 1" if confirmed_only else "")
+        return [self._item(r) for r in self._all(sql + " ORDER BY id", (pid,))]
+
+    def newest_item_at(self, pid: int, confirmed_only: bool = False) -> str | None:
+        sql = "SELECT MAX(created_at) AS t FROM items WHERE patient_id = ?"
+        if confirmed_only:
+            sql += " AND confirmed = 1"
+        rows = self._all(sql, (pid,))
+        return rows[0]["t"] if rows else None
+
+    def update_item(self, item_id: int, **fields) -> MedicineItem | None:
+        if not fields:
+            return self.get_item(item_id)
+        for col in ("schedule", "ramadan_slots"):
+            if col in fields:
+                fields[col] = json.dumps(fields[col])
+        for b in ("confirmed", "stopped", "set_aside"):
+            if b in fields:
+                fields[b] = int(bool(fields[b]))
+        sets = ", ".join(f"{k} = ?" for k in fields)
+        self._exec(f"UPDATE items SET {sets} WHERE id = ?", (*fields.values(), item_id))
+        return self.get_item(item_id)
+
+    def clear_items(self, pid: int) -> None:
+        self._exec("DELETE FROM items WHERE patient_id = ?", (pid,))
+
+    def delete_item(self, item_id: int) -> bool:
+        self._exec("DELETE FROM dose_events WHERE item_id = ?", (item_id,))
+        return self._exec("DELETE FROM items WHERE id = ?", (item_id,)) > 0
+
+    # ---- flags ----------------------------------------------------------
+    def _flag(self, r: dict) -> StoredFlag:
+        d = dict(r)
+        d["item_ids"] = json.loads(d["item_ids"])
+        d["meta"] = json.loads(d["meta"])
+        d["active"] = bool(d["active"])
+        d["checklist"] = json.loads(d.get("checklist") or "[]")
+        return StoredFlag(**d)
+
+    def sync_flags(self, pid: int, flags: list[Flag]) -> list[StoredFlag]:
+        """Upsert flags by key. A flag that already exists keeps its review decision;
+        a flag the rules no longer produce is marked inactive (resolved), not deleted."""
+        keys = [f.key for f in flags]
+        statements = [(
+            """INSERT INTO flags (patient_id, key, code, severity, item_ids, evidence, routed_to,
+                                  data_source, meta, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT (patient_id, key) DO UPDATE SET
+                 item_ids = excluded.item_ids, evidence = excluded.evidence,
+                 meta = excluded.meta, active = 1""",
+            (pid, f.key, f.code, f.severity, json.dumps(f.item_ids), f.evidence, f.routed_to,
+             f.data_source, json.dumps(f.meta), now()),
+        ) for f in flags]
+        marks = ", ".join("?" for _ in keys) or "''"
+        statements.append((f"UPDATE flags SET active = 0 WHERE patient_id = ? AND key NOT IN ({marks})", (pid, *keys)))
+        self._many(statements)
+        return self.list_flags(pid)
+
+    def list_flags(self, pid: int | None = None, statuses: tuple[str, ...] | None = None,
+                   active_only: bool = True) -> list[StoredFlag]:
+        sql, args = "SELECT * FROM flags WHERE 1=1", []
+        if pid is not None:
+            sql += " AND patient_id = ?"
+            args.append(pid)
+        if statuses:
+            sql += f" AND status IN ({', '.join('?' for _ in statuses)})"
+            args += list(statuses)
+        if active_only:
+            sql += " AND active = 1"
+        sql += " ORDER BY CASE severity WHEN 'red' THEN 0 ELSE 1 END, created_at, id"
+        return [self._flag(r) for r in self._all(sql, tuple(args))]
+
+    def get_flag(self, flag_id: int) -> StoredFlag | None:
+        rows = self._all("SELECT * FROM flags WHERE id = ?", (flag_id,))
+        return self._flag(rows[0]) if rows else None
+
+    def mark_flag_opened(self, flag_id: int) -> None:
+        """First time a reviewer opens a finding: the start of the review-time clock."""
+        self._exec("UPDATE flags SET opened_at = ? WHERE id = ? AND opened_at IS NULL", (now(), flag_id))
+
+    def review_flag(self, flag_id: int, review: ReviewIn, explanation_bn: str | None,
+                    seconds: float | None = None, reviewer_id: int | None = None) -> StoredFlag:
+        ts = now()
+        checklist = json.dumps(sorted(set(getattr(review, "checklist", []) or [])))
+        self._many([
+            ("UPDATE flags SET status = ?, reviewer = ?, reviewer_id = ?, note = ?, reviewed_at = ?, "
+             "explanation_bn = ?, checklist = ? WHERE id = ?",
+             (review.status, review.reviewer, reviewer_id, review.note, ts, explanation_bn, checklist, flag_id)),
+            ("INSERT INTO reviews (flag_id, status, reviewer, reviewer_id, note, created_at, seconds, checklist) "
+             "VALUES (?,?,?,?,?,?,?,?)",
+             (flag_id, review.status, review.reviewer, reviewer_id, review.note, ts, seconds, checklist)),
+        ])
+        return self.get_flag(flag_id)  # type: ignore[return-value]
+
+    def undo_review(self, flag_id: int, reviewer: str, reviewer_id: int | None = None) -> StoredFlag:
+        ts = now()
+        self._many([
+            ("UPDATE flags SET status = 'pending_review', reviewer = NULL, reviewer_id = NULL, note = NULL, "
+             "reviewed_at = NULL, explanation_bn = NULL, checklist = '[]' WHERE id = ?", (flag_id,)),
+            ("INSERT INTO reviews (flag_id, status, reviewer, reviewer_id, note, created_at) VALUES (?,?,?,?,?,?)",
+             (flag_id, "undone", reviewer, reviewer_id, None, ts)),
+        ])
+        return self.get_flag(flag_id)  # type: ignore[return-value]
+
+    def review_seconds(self) -> list[float]:
+        rows = self._all("SELECT seconds FROM reviews WHERE seconds IS NOT NULL AND status IN ('confirmed', 'dismissed')")
+        return [float(r["seconds"]) for r in rows]
+
+    def reviews_by(self, reviewer: str) -> int:
+        rows = self._all("SELECT COUNT(*) AS n FROM reviews WHERE reviewer = ? AND status IN ('confirmed', 'dismissed')",
+                         (reviewer,))
+        return int(rows[0]["n"]) if rows else 0
+
+    def list_reviews(self, pid: int) -> list[dict]:
+        return self._all(
+            """SELECT r.*, f.code, f.severity, f.evidence FROM reviews r JOIN flags f ON f.id = r.flag_id
+               WHERE f.patient_id = ? ORDER BY r.created_at DESC, r.id DESC""", (pid,),
+        )
+
+    # ---- BP readings ----------------------------------------------------
+    def add_bp(self, pid: int, taken_on: str, systolic: int, diastolic: int,
+               pulse: int | None = None, source: str = "manual") -> None:
+        self._exec("INSERT INTO bp_readings (patient_id, taken_on, systolic, diastolic, pulse, source) "
+                   "VALUES (?,?,?,?,?,?)", (pid, taken_on, systolic, diastolic, pulse, source))
+
+    def list_bp(self, pid: int, limit: int = 7, since: str | None = None) -> list[dict]:
+        sql, args = "SELECT taken_on, systolic, diastolic FROM bp_readings WHERE patient_id = ?", [pid]
+        if since:
+            sql += " AND taken_on >= ?"
+            args.append(since)
+        rows = self._all(sql + " ORDER BY taken_on DESC, id DESC LIMIT ?", (*args, limit))
+        return list(reversed(rows))
+
+    # ---- taken / missed ticks: one row per (medicine, day, slot); a second tap updates it --
+    def record_dose(self, pid: int, item_id: int, day: str, slot: str, status: str, source: str = "app") -> dict:
+        self._exec(
+            "INSERT INTO dose_events (patient_id, item_id, day, slot, status, recorded_at, source) VALUES (?,?,?,?,?,?,?) "
+            "ON CONFLICT (patient_id, item_id, day, slot) DO UPDATE SET status = excluded.status, "
+            "recorded_at = excluded.recorded_at, source = excluded.source", (pid, item_id, day, slot, status, now(), source))
+        return self._all("SELECT item_id, day, slot, status, recorded_at, source FROM dose_events WHERE patient_id = ? "
+                         "AND item_id = ? AND day = ? AND slot = ?", (pid, item_id, day, slot))[0]
+
+    def list_doses(self, pid: int, since: str) -> list[dict]:
+        return self._all("SELECT item_id, day, slot, status, recorded_at, source FROM dose_events WHERE patient_id = ? "
+                         "AND day >= ? ORDER BY day, item_id, slot", (pid, since))
+
+    # ---- daily check-in calls (app/voice_calls): consent + schedule, and one row per call ---------
+    def get_call_schedule(self, pid: int) -> dict | None:
+        rows = self._all("SELECT * FROM call_schedules WHERE patient_id = ?", (pid,))
+        return rows[0] if rows else None
+
+    def set_call_schedule(self, pid: int, local_time: str, consent_by: str, phone_enc: str | None,
+                          keep_phone: bool) -> dict:
+        ts = now()
+        old = self.get_call_schedule(pid)
+        enc = old["phone_enc"] if (keep_phone and old) else phone_enc
+        if old:
+            self._exec("UPDATE call_schedules SET local_time = ?, consent_by = ?, consent_at = ?, phone_enc = ?, "
+                       "active = 1, updated_at = ? WHERE patient_id = ?", (local_time, consent_by, ts, enc, ts, pid))
+        else:
+            self._exec("INSERT INTO call_schedules (patient_id, phone_enc, local_time, consent_at, consent_by, active, "
+                       "updated_at) VALUES (?,?,?,?,?,1,?)", (pid, enc, local_time, ts, consent_by, ts))
+        return self.get_call_schedule(pid)  # type: ignore[return-value]
+
+    def set_checkin_channel(self, pid: int, channel: str) -> None:
+        self._exec("UPDATE call_schedules SET channel = ? WHERE patient_id = ?", (channel, pid))
+
+    # ---- WhatsApp check-ins (app/whatsapp_checkin) ------------------------------------------------
+    def add_checkin(self, pid: int, day: str, provider: str, slots: list[str]) -> dict:
+        ts = now()
+        cid = self._insert("INSERT INTO wa_checkins (patient_id, day, provider, status, slots, created_at, updated_at) "
+                           "VALUES (?,?,?,?,?,?,?)", (pid, day, provider, "sending", json.dumps(slots), ts, ts))
+        return self.get_checkin(cid)  # type: ignore[return-value]
+
+    def get_checkin(self, cid: int) -> dict | None:
+        rows = self._all("SELECT * FROM wa_checkins WHERE id = ?", (cid,))
+        return self._checkin(rows[0]) if rows else None
+
+    def update_checkin(self, cid: int, **fields) -> dict:
+        allowed = {"status", "state", "answers", "transcript"}
+        sets = {k: (json.dumps(v, ensure_ascii=False) if k in ("answers", "transcript") else v)
+                for k, v in fields.items() if k in allowed}
+        if sets:
+            cols = ", ".join(f"{k} = ?" for k in sets)
+            self._exec(f"UPDATE wa_checkins SET {cols}, updated_at = ? WHERE id = ?", (*sets.values(), now(), cid))
+        return self.get_checkin(cid)  # type: ignore[return-value]
+
+    def list_checkins(self, pid: int, since_day: str = "0000-00-00", day: str | None = None) -> list[dict]:
+        sql, args = "SELECT * FROM wa_checkins WHERE patient_id = ? AND day >= ?", [pid, since_day]
+        if day:
+            sql += " AND day = ?"
+            args.append(day)
+        return [self._checkin(r) for r in self._all(sql + " ORDER BY id", tuple(args))]
+
+    def link_wa_message(self, wamid: str, cid: int) -> None:
+        self._exec("INSERT INTO wa_messages (wamid, checkin_id, created_at) VALUES (?,?,?) ON CONFLICT (wamid) DO NOTHING",
+                   (wamid, cid, now()))
+
+    def checkin_for_message(self, wamid: str) -> dict | None:
+        rows = self._all("SELECT checkin_id FROM wa_messages WHERE wamid = ?", (wamid,))
+        return self.get_checkin(rows[0]["checkin_id"]) if rows else None
+
+    def first_time_inbound(self, message_id: str) -> bool:
+        """True the first time a WhatsApp message id is seen (Meta may deliver a webhook more than once)."""
+        if self._all("SELECT 1 FROM wa_inbound WHERE message_id = ?", (message_id,)):
+            return False
+        self._exec("INSERT INTO wa_inbound (message_id, received_at) VALUES (?,?) ON CONFLICT (message_id) DO NOTHING",
+                   (message_id, now()))
+        return True
+
+    @staticmethod
+    def _checkin(row: dict) -> dict:
+        return {**row, "slots": json.loads(row["slots"] or "[]"), "answers": json.loads(row["answers"] or "{}"),
+                "transcript": json.loads(row["transcript"] or "[]")}
+
+    def stop_calls(self, pid: int) -> None:
+        """The family stops calls: no more calls, and the number is erased at once."""
+        self._exec("UPDATE call_schedules SET active = 0, phone_enc = NULL, updated_at = ? WHERE patient_id = ?",
+                   (now(), pid))
+
+    def active_call_schedules(self) -> list[dict]:
+        return self._all("SELECT * FROM call_schedules WHERE active = 1 ORDER BY patient_id")
+
+    def add_call_attempt(self, pid: int, day: str, scheduled_for: str, attempt_no: int, provider: str,
+                         steps: list[str]) -> int:
+        ts = now()
+        return self._insert(
+            "INSERT INTO call_attempts (patient_id, day, scheduled_for, attempt_no, status, provider, steps, "
+            "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (pid, day, scheduled_for, attempt_no, "ringing", provider, json.dumps(steps), ts, ts))
+
+    def get_call_attempt(self, aid: int) -> dict | None:
+        rows = self._all("SELECT * FROM call_attempts WHERE id = ?", (aid,))
+        return self._attempt(rows[0]) if rows else None
+
+    def call_attempt_by_provider_id(self, provider_call_id: str) -> dict | None:
+        rows = self._all("SELECT * FROM call_attempts WHERE provider_call_id = ?", (provider_call_id,))
+        return self._attempt(rows[0]) if rows else None
+
+    def update_call_attempt(self, aid: int, **fields) -> None:
+        allowed = {"status", "provider_call_id", "step_index", "repeated", "seq", "answers"}
+        sets = {k: (json.dumps(v) if k == "answers" else v) for k, v in fields.items() if k in allowed}
+        if sets:
+            cols = ", ".join(f"{k} = ?" for k in sets)
+            self._exec(f"UPDATE call_attempts SET {cols}, updated_at = ? WHERE id = ?", (*sets.values(), now(), aid))
+
+    def list_call_attempts(self, pid: int, since_day: str = "0000-00-00", day: str | None = None) -> list[dict]:
+        sql, args = "SELECT * FROM call_attempts WHERE patient_id = ? AND day >= ?", [pid, since_day]
+        if day:
+            sql += " AND day = ?"
+            args.append(day)
+        return [self._attempt(r) for r in self._all(sql + " ORDER BY id", tuple(args))]
+
+    @staticmethod
+    def _attempt(row: dict) -> dict:
+        return {**row, "steps": json.loads(row["steps"] or "[]"), "answers": json.loads(row["answers"] or "{}")}
+
+    # ---- kidney tests: creatinine only; eGFR is computed on read (app/kidney.py) --
+    def add_kidney_test(self, pid: int, taken_on: str, creatinine_mg_dl: float, entered_by: str | None,
+                        source: str) -> dict:
+        kid = self._insert("INSERT INTO kidney_tests (patient_id, taken_on, creatinine_mg_dl, entered_by, source, "
+                           "created_at) VALUES (?,?,?,?,?,?)", (pid, taken_on, creatinine_mg_dl, entered_by, source, now()))
+        return self._all("SELECT * FROM kidney_tests WHERE id = ?", (kid,))[0]
+
+    def list_kidney_tests(self, pid: int) -> list[dict]:
+        return self._all("SELECT * FROM kidney_tests WHERE patient_id = ? ORDER BY taken_on DESC, id DESC", (pid,))
+
+    def latest_kidney_test(self, pid: int) -> dict | None:
+        rows = self.list_kidney_tests(pid)
+        return rows[0] if rows else None
+
+    # ---- questions to the pharmacist -----------------------------------
+    def add_question(self, pid: int, text: str) -> dict:
+        qid = self._insert("INSERT INTO questions (patient_id, text, created_at) VALUES (?,?,?)", (pid, text, now()))
+        return self.get_question(qid)  # type: ignore[return-value]
+
+    def get_question(self, qid: int) -> dict | None:
+        rows = self._all("SELECT * FROM questions WHERE id = ?", (qid,))
+        return rows[0] if rows else None
+
+    def list_questions(self, pid: int | None = None, open_only: bool = False) -> list[dict]:
+        sql, args = "SELECT * FROM questions WHERE 1=1", []
+        if pid is not None:
+            sql += " AND patient_id = ?"
+            args.append(pid)
+        if open_only:
+            sql += " AND reply IS NULL"
+        return self._all(sql + " ORDER BY created_at DESC, id DESC", tuple(args))
+
+    def reply_question(self, qid: int, reply: str, reviewer: str) -> dict:
+        self._exec("UPDATE questions SET reply = ?, replied_by = ?, replied_at = ?, reply_seen_at = NULL WHERE id = ?",
+                   (reply, reviewer, now(), qid))
+        return self.get_question(qid)  # type: ignore[return-value]
+
+    def mark_replies_seen(self, pid: int) -> None:
+        self._exec("UPDATE questions SET reply_seen_at = ? WHERE patient_id = ? AND reply IS NOT NULL "
+                   "AND reply_seen_at IS NULL", (now(), pid))
+
+    # ---- activity: anonymised milestones for the family (a kind and a count, never names) --
+    def log_activity(self, pid: int, kind: str, n: int | None = None) -> None:
+        self._exec("INSERT INTO activity (patient_id, kind, n, created_at) VALUES (?,?,?,?)", (pid, kind, n, now()))
+
+    def list_activity(self, pid: int, limit: int = 30) -> list[dict]:
+        return self._all("SELECT kind, n, created_at FROM activity WHERE patient_id = ? "
+                         "ORDER BY created_at DESC, id DESC LIMIT ?", (pid, limit))
+
+    def reset_household(self, pid: int) -> None:
+        """Back to an empty household (the demo reset). The patient row and its keys stay."""
+        self._many([
+            ("DELETE FROM reviews WHERE flag_id IN (SELECT id FROM flags WHERE patient_id = ?)", (pid,)),
+            ("DELETE FROM flags WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM dose_events WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM call_attempts WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM wa_messages WHERE checkin_id IN (SELECT id FROM wa_checkins WHERE patient_id = ?)", (pid,)),
+            ("DELETE FROM wa_checkins WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM call_schedules WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM items WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM bp_readings WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM questions WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM sathi_events WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM activity WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM kidney_tests WHERE patient_id = ?", (pid,)),
+            ("UPDATE patients SET last_checked_at = NULL, results_seen_at = NULL, passport_seen_at = NULL, "
+             "visit_questions = '[]', last_visit_at = NULL, ramadan_status = NULL, ramadan_requested_at = NULL, "
+             "ramadan_note = NULL, ramadan_approved_by = NULL, ramadan_approved_at = NULL WHERE id = ?", (pid,)),
+        ])
+
+    # ---- Sathi events (anonymised: kind, language and guide ids, never the text) --
+    def log_sathi_event(self, pid: int | None, kind: str, lang: str, guide_ids: list[str], latency_ms: int) -> None:
+        self._exec("INSERT INTO sathi_events (patient_id, kind, lang, guide_ids, latency_ms, created_at) "
+                   "VALUES (?,?,?,?,?,?)", (pid, kind, lang, json.dumps(guide_ids), latency_ms, now()))
+
+    def last_sathi_event(self, pid: int, kind: str) -> str | None:
+        rows = self._all("SELECT created_at FROM sathi_events WHERE patient_id = ? AND kind = ? "
+                         "ORDER BY created_at DESC LIMIT 1", (pid, kind))
+        return rows[0]["created_at"] if rows else None
+
+    def sathi_event_counts(self) -> dict[str, int]:
+        return {r["kind"]: r["n"] for r in self._all("SELECT kind, COUNT(*) AS n FROM sathi_events GROUP BY kind")}
+
+    # ---- reviewers: personal, revocable logins ---------------------------
+    def _reviewer(self, r: dict) -> ReviewerAccount:
+        return ReviewerAccount(**{k: v for k, v in r.items() if k in ReviewerAccount.model_fields})
+
+    def create_reviewer(self, name: str, role: str, reg_no: str | None) -> tuple[ReviewerAccount, str]:
+        """Returns the account and its token. The token is shown once and never stored."""
+        token = secrets.token_urlsafe(24)
+        rid = self._insert("INSERT INTO reviewers (name, role, reg_no, token_hash, created_at) VALUES (?,?,?,?,?)",
+                           (name.strip(), role, (reg_no or "").strip() or None, token_hash(token), now()))
+        return self.get_reviewer(rid), token  # type: ignore[return-value]
+
+    def get_reviewer(self, rid: int) -> ReviewerAccount | None:
+        rows = self._all("SELECT * FROM reviewers WHERE id = ?", (rid,))
+        return self._reviewer(rows[0]) if rows else None
+
+    def reviewer_by_token(self, token: str) -> ReviewerAccount | None:
+        """An active (not revoked) reviewer whose token matches."""
+        rows = self._all("SELECT * FROM reviewers WHERE token_hash = ? AND revoked_at IS NULL", (token_hash(token),))
+        return self._reviewer(rows[0]) if rows else None
+
+    def list_reviewers(self) -> list[ReviewerAccount]:
+        return [self._reviewer(r) for r in self._all("SELECT * FROM reviewers ORDER BY id")]
+
+    def revoke_reviewer(self, rid: int) -> ReviewerAccount | None:
+        self._exec("UPDATE reviewers SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL", (now(), rid))
+        return self.get_reviewer(rid)
+
+    def reissue_reviewer(self, rid: int) -> str:
+        """A new token for the same person (lost link); the old token stops working."""
+        token = secrets.token_urlsafe(24)
+        self._exec("UPDATE reviewers SET token_hash = ?, revoked_at = NULL WHERE id = ?", (token_hash(token), rid))
+        return token
+
+    # ---- notifications: each (household, kind, period) is sent at most once --
+    def notification_once(self, pid: int, kind: str, period: str) -> bool:
+        """Records the send and returns True, or False if it was already sent for this period."""
+        n = self._exec("INSERT INTO notifications (patient_id, kind, period, sent_at) VALUES (?,?,?,?) "
+                       "ON CONFLICT (patient_id, kind, period) DO NOTHING", (pid, kind, period, now()))
+        return n > 0
+
+    # ---- cache ----------------------------------------------------------
+    def cache_get(self, key: str) -> str | None:
+        rows = self._all("SELECT value FROM cache WHERE key = ?", (key,))
+        return rows[0]["value"] if rows else None
+
+    def cache_set(self, key: str, value: str) -> None:
+        self._exec(
+            "INSERT INTO cache (key, value, created_at) VALUES (?,?,?) "
+            "ON CONFLICT (key) DO UPDATE SET value = excluded.value, created_at = excluded.created_at",
+            (key, value, now()),
+        )
+
+
+def _is_disconnect(e: Exception) -> bool:
+    try:
+        import psycopg
+    except ImportError:
+        return False
+    return isinstance(e, (psycopg.OperationalError, psycopg.InterfaceError))
