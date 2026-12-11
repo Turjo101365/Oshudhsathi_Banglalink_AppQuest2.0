@@ -231,10 +231,10 @@ and calls `POST /applink/run-due` (needs the `APPLINK_CRON_TOKEN` repository sec
 
 | | Name | Role | GitHub |
 | --- | --- | --- | --- |
+| <img src="frontend/public/team/tanmoy.webp" alt="Tanmoy Chowdhury Turjo" width="96"> | Tanmoy Chowdhury Turjo | Data, evaluation and the Applink layer | [@Turjo101365](https://github.com/Turjo101365) |
 | <img src="frontend/public/team/prottoy.webp" alt="Prottoy Saha Dip" width="96"> | Prottoy Saha Dip | Backend and AI | [@ProttoyDip](https://github.com/ProttoyDip) |
 | <img src="frontend/public/team/sakin.webp" alt="Sakin" width="96"> | Sakin | Frontend | [@Sakin542](https://github.com/Sakin542) |
 | <img src="frontend/public/team/thouhidul.webp" alt="Md. Thouhidul Islam" width="96"> | Md. Thouhidul Islam | Research and testing | [@rakeythouhid](https://github.com/rakeythouhid) |
-| <img src="frontend/public/team/tanmoy.webp" alt="Tanmoy Chowdhury Turjo" width="96"> | Tanmoy Chowdhury Turjo | Data, evaluation and the Applink layer | [@Turjo101365](https://github.com/Turjo101365) |
 
 ## Data and licences
 
