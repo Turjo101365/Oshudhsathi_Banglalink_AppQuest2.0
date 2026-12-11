@@ -3,65 +3,88 @@
   <img alt="OushodhSathi (ওষুধসাথী): a pharmacist for every elderly home in Bangladesh" src="docs/brand/readme/banner-light.svg" width="100%">
 </picture>
 
-<p align="center"><b lang="bn">প্রতিটি বয়স্ক মানুষের ঘরে একজন ফার্মাসিস্ট</b><br><sub>"A pharmacist in every elderly person's home"</sub></p>
+<p align="center"><b lang="bn">প্রতিটি বয়স্ক মানুষের ঘরে একজন ফার্মাসিস্ট, এখন যেকোনো ফোনে</b><br><sub>"A pharmacist in every elderly person's home, now on any phone"</sub></p>
 
-**A pharmacist for every elderly home in Bangladesh.** A family photographs every medicine in the house; AI
-reads the strips; a fixed set of safety rules finds the same medicine twice, risky combinations and expired
-strips; and a registered pharmacist or doctor confirms every finding before the family sees it, in plain Bangla.
+**OushodhSathi on Banglalink Applink: for Banglalink AppQuest 2.0.** A family photographs every medicine in
+the house; AI reads the strips; fixed safety rules find the same medicine twice, risky combinations and
+expired strips; a registered pharmacist or doctor confirms every finding. For AppQuest we added the part that
+was missing: **the older person no longer needs a smartphone.** Through Applink **USSD, SMS, OTP,
+Subscription and CaaS**, they check in, see today's medicines and check a brand before buying it on any
+basic phone, and the family hears by SMS when doses are missed.
 
-[![CI](https://github.com/ProttoyDip/OushodhSathi-/actions/workflows/ci.yml/badge.svg)](https://github.com/ProttoyDip/OushodhSathi-/actions/workflows/ci.yml)
+[![CI](https://github.com/Turjo101365/Oshudhsathi_Banglalink_AppQuest2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/Turjo101365/Oshudhsathi_Banglalink_AppQuest2.0/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2A3B91)](LICENSE)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-2A3B91)](backend/requirements.txt)
-[![Next.js 15](https://img.shields.io/badge/Next.js-15-0E1530)](frontend/package.json)
-[![Tests: 444](https://img.shields.io/badge/tests-444%20passing-067647)](docs/EVALUATION.md#6-software-tests)
-[![International AI Builders Congress 2026](https://img.shields.io/badge/AI%20Builders%20Congress%202026-HealthSphere%20AI-8F9BD6)](#acknowledgements)
+[![Banglalink AppQuest 2.0](https://img.shields.io/badge/Banglalink%20AppQuest-2.0-F37021)](#banglalink-appquest-20)
+[![Applink APIs: 5 of 5](https://img.shields.io/badge/Applink%20APIs-USSD%20·%20SMS%20·%20OTP%20·%20Subscription%20·%20CaaS-2A3B91)](docs/APPLINK.md)
+[![Tests: 469](https://img.shields.io/badge/tests-469%20passing-067647)](backend/tests)
 
 | | |
 | --- | --- |
-| **Live app** | <https://oushodhsathi.vercel.app> (English and Bangla; switch at the top right) |
-| **Guided walkthrough** | [/demo](https://oushodhsathi.vercel.app/demo): the whole story, step by step with the arrow keys, on an invented household |
-| **Demo video** | [Watch on YouTube](https://youtu.be/4otfEkUm2-I) |
-| **Live numbers** | [/docs](https://oushodhsathi.vercel.app/docs): evaluation results, served from the results files |
-| **Reviewer dashboard** | [/review](https://oushodhsathi.vercel.app/review): judges receive a reviewer token in the submission's Judge Access Note |
-| **Try it yourself** | [/start](https://oushodhsathi.vercel.app/start) creates a private household that opens only with its own link |
+| **Live app** | <https://oushodhsathi-applink.onrender.com> (Bangla and English; switch at the top right) |
+| **Sathi on any phone** | [https://oushodhsathi-applink.onrender.com/phone](https://oushodhsathi-applink.onrender.com/phone): two basic phones on the real backend: USSD menu, SMS, the caregiver alert |
+| **Phone-number login (OTP)** | [/login](https://oushodhsathi-applink.onrender.com/login) · demo caregiver number `01900000099` (read the code on her phone at `/phone`) |
+| **Phones and Family Plan** | [/p/1/phones](https://oushodhsathi-applink.onrender.com/p/1/phones): link numbers with OTP, Family Plan subscription, pay-per-review (CaaS) |
+| **Reviewer dashboard** | [/review](https://oushodhsathi-applink.onrender.com/review) · demo token `demo-reviewer` |
+| **API** | <https://oushodhsathi-applink-api.onrender.com/docs> (OpenAPI) · [docs/API.md](docs/API.md) |
+| **Applink design** | [docs/APPLINK.md](docs/APPLINK.md): USSD menu tree, SMS templates, API flows, business model |
 
-The API runs on a free hosting plan. It is kept awake from 06:00 to 24:00 Bangladesh time; outside those hours the first visit can take a minute or two while it starts, and the app shows a "Starting the server" notice and continues by itself.
+The API runs on Render's free plan and sleeps when idle: the first visit can take a minute while it starts.
+Without Applink credentials every Applink call runs in a **simulator** behind the same code; the demo
+household is always simulated, so the demo never texts a real number.
 
-<p align="center">
-  <img src="docs/video/hero.gif" width="1200" alt="The /demo walkthrough: a shelf of medicine strips is scanned, the list assembles itself, and Napa and Ace snap together under a red bracket labelled 'both are paracetamol'.">
-</p>
+## Banglalink AppQuest 2.0
 
-<p align="center">
-  <a href="https://youtu.be/4otfEkUm2-I"><img src="https://img.youtube.com/vi/4otfEkUm2-I/maxresdefault.jpg" width="720" alt="Watch the OushodhSathi demo video on YouTube"></a><br>
-  <sub><a href="https://youtu.be/4otfEkUm2-I">▶ Watch the demo video on YouTube</a></sub>
-</p>
+### The gap we closed
 
-**Contents:** [In 30 seconds](#in-30-seconds) · [A 3-minute tour](#a-3-minute-tour-for-judges) · [Why Bangladesh](#why-bangladesh-needs-this) · [How it works](#how-it-works) · [Results](#measured-results) · [Safety](#safety-by-design) · [Features](#whats-inside) · [AI](#ai-used-carefully) · [Architecture](#architecture) · [Quick start](#quick-start) · [Docs](#documentation) · [Limitations](#limitations) · [Roadmap](#roadmap) · [Team](#team)
+| Before (OushodhSathi core) | Now, with Applink |
+| --- | --- |
+| Daily check-in by phone call or WhatsApp existed only as browser simulators | **USSD check-in** (1 kheyechi · 2 khaini · 9 joruri) and **SMS reminders** with 1 / 2 replies |
+| A household opened only with a private link; a lost link needed the team | **OTP login** by phone number, self-service link recovery, pharmacist 2-step login |
+| Caregivers were added by sharing the link | A caregiver is linked only after **the older person's own OTP consent** |
+| Free pilot, no revenue | **Family Plan** (Applink Subscription) and **pay-per-review / passport card** (Applink CaaS) |
+| Needed a smartphone | **Any phone**: a smartphone is needed only once, to photograph the medicines |
 
-## In 30 seconds
+### What runs where
 
-- **The problem.** Older people in Bangladesh collect medicines from several prescribers and shops, and the
-  same medicine is sold under many brand names. Nobody sees the whole shelf, so double doses and risky
-  combinations go unnoticed.
-- **What we built.** A Bangla-first web app that turns photos of a household's medicines into one checked list,
-  with a pharmacist or doctor confirming every safety finding.
-- **How we use AI.** Models *read*; deterministic rules *judge*; people *decide*. No model can create, remove or
-  grade a safety finding.
-- **Where it stands.** Live and working end to end. Brands read correctly on **35 of 40 real medicine photos
-  (88%)**. **444 automated tests**. No pilot with real families yet.
+| Applink API | Feature |
+| --- | --- |
+| **USSD** | `*213*68#` menu: today's medicines (one page per time of day), daily check-in, check before buying, BP, Family Plan, emergency |
+| **SMS** | Dose reminders; **missed-dose alert** to caregivers after 2 in a row; "a confirmed finding is waiting"; refill, expiry and weekly SMS; text `ACE` at the shop → *"Paracetamol. Apnar talikay already Napa (paracetamol) ache. Kenar age pharmacist ke dekhan."*; `BP 150 90` |
+| **OTP** | Login and link recovery; caregiver consent; opt-in medicine names in reminders; pharmacist 2-step |
+| **Subscription** | Family Plan (reminders, caregiver alerts, weekly report), about BDT 2 a day |
+| **CaaS** | Pharmacist review of a new prescription (BDT 30), printed passport card (BDT 50) |
 
-## A 3-minute tour for judges
+**The before-buying check is the same deterministic rules engine**, run on the confirmed list plus the typed
+brand: no model, no new finding stored, and the reply always says to show the pharmacist.
 
-1. **Open the [walkthrough](https://oushodhsathi.vercel.app/demo)** and press → to step through: a shelf of strips
-   is scanned, the list builds itself, and *Napa* and *Ace* snap together as the same medicine.
-2. **Open the family app** from the demo bar at the top of the walkthrough: confirmed findings in Bangla,
-   *Today's medicines* and the printable passport (switch to English at the top right).
-3. **Open the [reviewer dashboard](https://oushodhsathi.vercel.app/review)** with the token from the Judge Access
-   Note. Press **J/K** to move through findings, open **"Why?"** on one, and press **C** to confirm.
-4. **Try the [daily check-in simulator](https://oushodhsathi.vercel.app/call-demo):** the Bangla call with keys 1, 2 and 9.
-5. **Check the numbers on [/docs](https://oushodhsathi.vercel.app/docs)**: they are read from the same results files as this page.
+**SMS privacy rule:** a family phone is often shared, so an SMS the service starts never names a medicine or
+an illness: *"Notun sotorkota ache, dekhte \*213\*68# dial korun."* Only pharmacist-confirmed findings are
+announced, and every finding message keeps the line *"Daktar er sathe kotha na bole kono oshudh bondho ba
+bodlaben na"* (do not stop or change any medicine without talking to your doctor).
 
-A demo bar on `/demo`, `/p/1` and `/review` resets the invented household in about a second.
+### Try it in 2 minutes
+
+1. Open **[/phone](https://oushodhsathi-applink.onrender.com/phone)**. On Rahima's basic phone press *Type \*213\*68# for me*, then the green key: the USSD menu opens. Press `1` → *Send*: today's medicines.
+2. Open *Messages* and send `ACE`: Napa (paracetamol) is already on her list.
+3. Press *08:00 · morning reminder*, reply `2`; press *14:00 · noon reminder*, then *3 hours later*: her daughter's phone gets the missed-dose SMS.
+4. Open **[/review](https://oushodhsathi-applink.onrender.com/review)** (token `demo-reviewer`) and confirm a finding: both phones get *"Notun sotorkota ache"*.
+5. Open **[/login](https://oushodhsathi-applink.onrender.com/login)**, enter `01900000099`, read the code on the daughter's phone at `/phone`, and you are in the family app.
+6. Open **[/p/1/phones](https://oushodhsathi-applink.onrender.com/p/1/phones)**: linked numbers, Family Plan, and a pay-per-review charged after a code.
+
+### Pre-existing work declaration
+
+AppQuest asks teams to declare anything built before the hackathon. **The OushodhSathi core was built
+earlier by this team for the International AI Builders Congress 2026** (HealthSphere AI → ChronicCare AI) and
+is imported unchanged in the first commit of this repository (from
+[ProttoyDip/OushodhSathi-](https://github.com/ProttoyDip/OushodhSathi-)): photo reading, brand-to-generic
+matching, the rules engine, pharmacist review, the family app, passport, the Sathi helper, the evaluation and
+their docs.
+
+**Built during AppQuest 2.0** (the second commit onward): the whole Applink layer
+([`backend/app/applink/`](backend/app/applink), [`backend/app/applink_api.py`](backend/app/applink_api.py)),
+its 24 tests, the `/phone`, `/login` and `/p/[id]/phones` pages, the reviewer OTP step, the Family Plan and
+CaaS flows, the Render deployment and [docs/APPLINK.md](docs/APPLINK.md). Open-source libraries and AI coding
+tools were used; their licences are listed below.
 
 ## Why Bangladesh needs this
 
@@ -90,32 +113,24 @@ Unfamiliar words are explained in the [glossary](docs/GLOSSARY.md).
 
 ## How it works
 
-```mermaid
-flowchart TD
-    A["1 · Photograph<br/>every strip, box<br/>and prescription"] --> B["2 · Read<br/>a vision model reads brand,<br/>strength, expiry, confidence"]
-    B --> C["3 · Match<br/>brand → generic<br/>(13,600+ brands, Bangla spellings)"]
-    C --> D["4 · Check<br/>deterministic rules<br/><b>no AI</b>"]
-    D --> E["5 · Confirm<br/>a pharmacist or doctor<br/>confirms or dismisses"]
-    E --> F["6 · Understand<br/>the family sees confirmed<br/>findings in plain Bangla"]
-    F --> G["Daily check-in<br/>phone call or WhatsApp"]
-    G --> E
-```
+1. **Photograph** every strip, box and prescription (smartphone, once).
+2. **Read**: a vision model reads brand, strength, expiry and its own confidence.
+3. **Match** each brand to its generic (Napa → paracetamol; 13,600+ brands).
+4. **Check**: eleven deterministic rules: the same medicine twice, two of the same class, interactions, risky after
+   65 (AGS Beers 2023), anticholinergic burden, look-alike names, kidney "triple whammy" and dose, antibiotics
+   without a prescription (WHO AWaRe), expired strips. **No AI.**
+5. **Confirm**: a pharmacist or doctor confirms or dismisses each finding.
+6. **Follow up on any phone** (new): USSD check-in, SMS reminders and alerts, the before-buying check, BP by SMS,
+   plus the plain-Bangla results, weekly report and printable passport in the app.
 
-1. **Photograph.** The family photographs every strip, box and prescription, cut strips included. The phone warns
-   about blurry, dark or glary photos before sending.
-2. **Read.** A vision model (NVIDIA Nemotron first, with free fallbacks) reads each medicine into typed data. A
-   second OCR model re-reads strength and expiry. Anything uncertain is marked for a person to check.
-3. **Match.** Each brand is mapped to its generic: 30 curated brands plus the 13,622 brands of the national
-   *Medicinal Products in Bangladesh* dataset. A misread gets "Is it one of these?" suggestions ("Ripadin" →
-   Rupadin); an unknown brand can be searched on Bangladeshi medicine sites and is marked unverified.
-4. **Check.** Eleven rules, each citing its source: the same medicine twice (across brands and salt names),
-   two medicines of the same class, interactions, medicines risky after 65 (AGS Beers 2023), anticholinergic
-   burden, look-alike names, the kidney "triple whammy", dose for the latest kidney test, a kidney test due,
-   antibiotics bought without a prescription (WHO AWaRe 2025), and expired strips.
-5. **Confirm.** A pharmacist works one queue, riskiest first. Each finding shows the photos, the rule, its source
-   and a "Why?" path through a medicine knowledge graph. Keyboard: J/K move, C confirm, D dismiss, N note.
-6. **Understand.** The family sees only confirmed findings, explained in plain Bangla, plus a weekly report, a
-   printable **medicine passport** with an emergency QR code, and a daily check-in by phone call or WhatsApp.
+```mermaid
+flowchart LR
+    A["Photograph<br/>(smartphone, once)"] --> B["AI reads"] --> C["Brand → generic"] --> D["Rules engine<br/><b>no AI</b>"] --> E["Pharmacist confirms"]
+    E --> F["Family app<br/>Bangla results, passport"]
+    E --> G["Applink SMS<br/>'a confirmed finding is waiting'"]
+    H["Basic phone<br/>USSD *213*68# · SMS"] --> I["Check-in · today's list ·<br/>check before buying · BP"]
+    I --> J["Missed twice → caregiver SMS"]
+```
 
 ## Measured results
 
@@ -138,170 +153,88 @@ The photo labels were checked against each photo with AI assistance and have not
 
 ## Safety by design
 
-**AI for perception, rules and people for judgement.** The six rules every change must follow, each enforced in
-code and covered by a test ([docs/SAFETY.md](docs/SAFETY.md)):
+1. **Rules make every finding.** Language models never create, remove or grade a safety finding. The Applink
+   layer calls no model at all.
+2. **A clinician confirms before the family sees anything**, by app, USSD or SMS.
+3. **No instruction to stop or change a medicine**, anywhere (tested for the SMS and USSD templates too).
+4. **Uncertain readings are marked** for a person to check.
+5. **Names and phone numbers stay out of models.** Phone numbers are encrypted at rest and masked in the app.
+6. **Photos are not kept**; **SMS never names a medicine or illness** unless the person asked in that message.
 
-1. **Rules make every finding.** Language models never create, remove or grade a safety finding.
-2. **A clinician confirms before the family sees anything.** The API itself returns only confirmed findings to families.
-3. **No instruction to stop or change a medicine.** Every explanation ends: *"Do not stop or change any medicine without talking to your doctor."*
-4. **Uncertain readings are marked** for a person to check (confidence under 0.75, web-found brands, OCR disagreements).
-5. **Names stay out of models.** Only medicine photos and names are sent, never patient names or phone numbers.
-6. **Photos are not kept.** They are read in memory and discarded.
-
-## What's inside
-
-| For | What they get |
-| --- | --- |
-| **Families** | Photo scanning with quality warnings; "Is it one of these?" for unknown brands; confirmed findings in plain Bangla; *Today's medicines* with pictures and a Listen button; a printable medicine passport with an emergency QR; a before-the-doctor-visit page; blood pressure from a photo; Ramadan medicine plans; a daily check-in by phone call or WhatsApp; export, link rotation and delete |
-| **Pharmacists and doctors** | A personal invite login; a queue ordered by an explainable risk score; evidence side by side with keyboard shortcuts; a "Why?" knowledge-graph path for every finding; a cited AI case summary; kidney-function (eGFR) checks; blood-pressure trend and adherence with confidence intervals |
-| **Everyone** | *Sathi* (সাথী, "companion"), an in-app helper that answers only from the app guide and passes every medical question to a person; Bangla ⇄ English and light ⇄ dark on every page |
-| **Judges and developers** | The `/demo` walkthrough, a resettable invented household, `/docs` with live numbers, `/models` showing which AI model answered, a read-only MCP server, and an evaluation for every model |
-
-Every feature, where it lives and whether it is live: [docs/FEATURES.md](docs/FEATURES.md).
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screens/m-scan.png" alt="Family app on a phone: the scan screen with photo tips, in Bangla"></td>
-    <td width="50%"><img src="docs/screens/m-results.png" alt="Family app on a phone: a confirmed finding, Napa and Ace joined by a red bracket labelled 'both are paracetamol'"></td>
-  </tr>
-  <tr>
-    <td><b>Scan (family, phone).</b> Bangla first, one action per screen, tips for cut strips and glare.</td>
-    <td><b>Confirmed finding (family, phone).</b> Only clinician-confirmed findings appear, in plain Bangla.</td>
-  </tr>
-  <tr>
-    <td><img src="docs/screens/d-review.png" alt="Reviewer dashboard on desktop: the queue on the left, Napa and Ace side by side with the rule that fired, the data source and a note box"></td>
-    <td><img src="docs/screens/passport-print.png" alt="Printable medicine passport: medicines grouped by morning, noon and night, generic names large, confirmed notes and a QR code"></td>
-  </tr>
-  <tr>
-    <td><b>Reviewer dashboard (desktop).</b> Evidence side by side; J/K to move, C to confirm, D to dismiss, N to add a note.</td>
-    <td><b>Medicine passport (print).</b> Grouped by time of day, carried to every doctor visit.</td>
-  </tr>
-</table>
-
-All screenshots use the invented demo household of Rahima Begum, 68, from Cumilla.
-
-## AI, used carefully
-
-| Task | Model | Guardrail |
-| --- | --- | --- |
-| Read medicine photos | NVIDIA Nemotron vision, then tested free models | Typed output; under 0.75 confidence a person checks |
-| Re-read strength and expiry | NVIDIA `nemotron-ocr-v2` | Only flags a disagreement; never changes a reading |
-| Suggest a brand for a misread | Spelling match + multilingual embeddings | At most three; nothing applies until the family taps one |
-| Look up an unknown brand | Tavily search on Bangladeshi medicine sites + a text model | Must cite a source; always marked unverified |
-| Explain a confirmed finding in Bangla | Local Ollama first, cloud fallback, then fixed templates | Only after a clinician confirms; dose and stop-word filters |
-| The in-app helper's answers | Hybrid keyword + vector search over a written guide | A guard runs first; medical questions go to a person |
-| **Safety findings** | **No model.** Deterministic rules | Pure functions with tests; a clinician confirms every one |
-| **Photo quality, risk score, eGFR, check-in calls** | **No model** | Fixed, tested code |
-
-When one provider runs out of credit or rate-limits, the next in the chain answers. The full table, the
-fallback chain and the prompt versions are in [docs/AI.md](docs/AI.md).
+Details: [docs/SAFETY.md](docs/SAFETY.md) · [docs/APPLINK.md](docs/APPLINK.md).
 
 ## Architecture
 
-A **Next.js 15** frontend (family app, reviewer dashboard, admin, landing page) talks only to a **FastAPI**
-backend that owns every rule, model call and record, stored in **Postgres** (Supabase) or SQLite locally.
-Hosted on Vercel and Render. Diagrams, the data model and the life of one scan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
 | Layer | Tools |
 | --- | --- |
-| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS 4, next-intl (Bangla + English), motion |
-| Backend | Python 3.12+, FastAPI, Pydantic 2, Pydantic-AI, RapidFuzz, NetworkX, Postgres / SQLite with pgvector |
-| AI | NVIDIA API (Nemotron vision and text, embeddings, OCR, Whisper), OpenRouter free models, Ollama, Tavily |
-| Messaging | WhatsApp Cloud API, Resend email, a provider-agnostic phone-call (IVR) interface |
-| Quality | pytest (444 tests), ESLint, GitHub Actions; Lighthouse accessibility 100 on the landing page |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS 4, next-intl (Bangla + English) |
+| Backend | Python 3.12, FastAPI, Pydantic 2, Pydantic-AI, RapidFuzz, NetworkX, SQLite or Postgres |
+| Telecom | **Banglalink Applink**: USSD, SMS, OTP, Subscription, CaaS (with a built-in simulator) |
+| AI (perception only) | NVIDIA Nemotron vision, OpenRouter free models; multi-provider router with fallbacks |
+| Hosting | Render (API and web, Singapore); GitHub Actions for CI and the reminder schedule |
+| Quality | pytest (469 tests), ESLint, GitHub Actions |
+
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API.md](docs/API.md) · [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Quick start
 
-You need Python 3.12+, Node.js 20+ and git. Commands are for macOS / Linux; on Windows use `.venv\Scripts\` instead of `.venv/bin/`.
+You need Python 3.12+, Node.js 20+ and git.
 
 ```bash
-git clone https://github.com/ProttoyDip/OushodhSathi-.git
-cd OushodhSathi-
-
-# 1. Backend
-cd backend
+git clone https://github.com/Turjo101365/Oshudhsathi_Banglalink_AppQuest2.0.git
+cd Oshudhsathi_Banglalink_AppQuest2.0/backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env
-sed -i.bak 's/^REVIEWER_TOKEN=.*/REVIEWER_TOKEN=demo-reviewer/' .env   # or edit .env by hand
-.venv/bin/python scripts/seed_demo.py          # the invented demo household
+.venv/bin/python scripts/seed_demo.py          # the invented demo household (with demo phone numbers)
 .venv/bin/uvicorn app.main:app --port 8000     # API docs at http://localhost:8000/docs
 ```
 
 ```bash
-# 2. Frontend, in a second terminal
-cd OushodhSathi-/frontend
+cd Oshudhsathi_Banglalink_AppQuest2.0/frontend
 cp .env.example .env.local                     # NEXT_PUBLIC_API_URL=http://localhost:8000
 npm ci
-npm run dev                                    # http://localhost:3000
+npm run dev                                    # http://localhost:3000, then open /phone
 ```
 
-Open <http://localhost:3000>. The family app is at `/p/1`, the reviewer dashboard at `/review` (token
-`demo-reviewer`), the walkthrough at `/demo` and the check-in simulator at `/call-demo`.
-
-With `DEMO_MODE=true` (the default) everything works **without API keys**: fixed templates replace model wording
-and the check-ins run as simulators. To read real photos, add an OpenRouter or NVIDIA key to `backend/.env`.
-Every setting: [docs/CONFIGURATION.md](docs/CONFIGURATION.md). **Never commit `.env`.**
-
-Run the checks the CI runs:
+Without `APPLINK_APP_ID` and `APPLINK_PASSWORD` the Applink layer runs in the simulator. With them, register the
+webhook URLs in [docs/APPLINK.md](docs/APPLINK.md#endpoints-registered-with-applink) and the same code goes live.
 
 ```bash
 cd backend && .venv/bin/python -m pytest
-cd frontend && npm run lint && npm run build
 ```
 
-## Documentation
+## Deployment
 
-| Read | For |
-| --- | --- |
-| [Glossary](docs/GLOSSARY.md) | Bangla words, the Bangladeshi medicine market, clinical and technical terms |
-| [Safety and privacy](docs/SAFETY.md) | The six rules, where each is enforced, and its test |
-| [Evaluation](docs/EVALUATION.md) | Every result with its confidence interval, and what is not measured yet |
-| [Features](docs/FEATURES.md) | Every feature, where it lives, and whether it is live |
-| [AI approach](docs/AI.md) | Each AI task, its model, and its guardrail |
-| [Architecture](docs/ARCHITECTURE.md) | System, deployment, data model, code map |
-| [Data and licences](docs/DATA.md) | The reference tables, the national brand list, every licence |
-| [API](docs/API.md) · [Configuration](docs/CONFIGURATION.md) | All 96 endpoints and every setting (generated from the code) |
-| [Deployment](docs/DEPLOY.md) · [Check-ins](docs/CHECKINS.md) | Hosting; connecting the phone and WhatsApp check-ins |
-| [`AGENTS.md`](AGENTS.md) · [`DESIGN.md`](DESIGN.md) · [`PRODUCT.md`](PRODUCT.md) | Rules for every change, the design system, the product brief |
-
-The full index is in [docs/README.md](docs/README.md).
+[`render.yaml`](render.yaml) describes both services (API and web, free plan, Singapore). Pushing to the
+deployed branch redeploys. `APPLINK_SCHEDULER=1` sends reminders and alerts in-process;
+[`.github/workflows/applink-reminders.yml`](.github/workflows/applink-reminders.yml) also wakes the free API
+and calls `POST /applink/run-due` (needs the `APPLINK_CRON_TOKEN` repository secret).
 
 ## Limitations
 
-What is not built or not measured yet, so nothing here is read as more than it is:
-
 - **No pilot with real families yet.** Every household on the demo site is invented.
-- **Packs printed only in Bangla** are read correctly 1 time in 4; stylised Bangla logos are the weak spot.
-- **The evaluation set is small** (40 photos), and its labels were checked with AI assistance, not yet by a person.
-- **Reference tables are seeds.** The 13,622 dataset brands are not pharmacist-verified; interactions (6 rows),
-  Beers (5) and kidney-dose rules (2) are a starting point to extend with a pharmacist.
-- **Daily check-ins run as simulators.** No phone provider or WhatsApp Business number is connected yet, and the
-  Bangla call audio is a generated draft awaiting a native speaker's check.
-- **Two models are switched off by design** until real data exists: an intent classifier that can only make the
-  helper more cautious, and a missed-dose risk model.
-- **Free hosting.** The API sleeps when idle.
+- **Applink runs in the simulator** until the app is provisioned on Applink with live credentials; the code
+  paths and request shapes are tested against the documented API.
+- The free API keeps data in SQLite, which resets on restart (the demo re-seeds itself). Set `DATABASE_URL` for real data.
+- Packs printed only in Bangla are read correctly 1 time in 4; the evaluation set is small (40 photos).
+- Reference tables are seeds that a pharmacist must extend before commercial use.
 
 ## Roadmap
 
-1. A pilot with consenting families and two pharmacists, with results published only once they are real.
-2. Better reading of Bangla-only packs: more labelled examples and matching against Bangla brand spellings.
-3. Pharmacist review of the brand classes, interactions and Beers tables; a licensed interaction source for commercial use.
-4. Connect the check-ins to a real phone provider and a WhatsApp Business number, with native-speaker audio.
-5. Partner pharmacies as scan points for families without a smartphone.
-6. Authenticity checks through DGDA (Bangladesh's drug regulator) or manufacturer verification codes. The app itself will never judge whether a pack is genuine.
+1. Applink production approval, live USSD short code and SMS keyword; a pilot with consenting families and two pharmacists.
+2. **Partner pharmacies**: see a family's list over USSD with a family code, for families without a smartphone at all.
+3. **B2B**: pharmacy chains, NGOs and insurers sponsoring Family Plans.
+4. Better reading of Bangla-only packs; pharmacist review of the interaction and Beers tables.
 
 ## Team
 
 | | Name | Role | GitHub |
 | --- | --- | --- | --- |
-| <img src="frontend/public/team/prottoy.webp" alt="Prottoy Saha Dip" width="96"> | Prottoy Saha Dip | Team lead · Backend and AI | [@ProttoyDip](https://github.com/ProttoyDip) |
-| <img src="frontend/public/team/suchismita.webp" alt="Suchismita Sarkar" width="96"> | Suchismita Sarkar | Design and presentation | [@Suchi1806](https://github.com/Suchi1806) |
+| <img src="frontend/public/team/prottoy.webp" alt="Prottoy Saha Dip" width="96"> | Prottoy Saha Dip | Backend and AI | [@ProttoyDip](https://github.com/ProttoyDip) |
 | <img src="frontend/public/team/sakin.webp" alt="Sakin" width="96"> | Sakin | Frontend | [@Sakin542](https://github.com/Sakin542) |
 | <img src="frontend/public/team/thouhidul.webp" alt="Md. Thouhidul Islam" width="96"> | Md. Thouhidul Islam | Research and testing | [@rakeythouhid](https://github.com/rakeythouhid) |
-| <img src="frontend/public/team/tanmoy.webp" alt="Tanmoy Chowdhury Turjo" width="96"> | Tanmoy Chowdhury Turjo | Data and evaluation | [@Turjo101365](https://github.com/Turjo101365) |
+| <img src="frontend/public/team/tanmoy.webp" alt="Tanmoy Chowdhury Turjo" width="96"> | Tanmoy Chowdhury Turjo | Data, evaluation and the Applink layer | [@Turjo101365](https://github.com/Turjo101365) |
 
 ## Data and licences
 
@@ -318,11 +251,13 @@ Every source, its licence and how it is used: [docs/DATA.md](docs/DATA.md).
 ## Medical disclaimer
 
 OushodhSathi is a pilot service, not a medical device, and it does not give medical advice. Every finding is
-confirmed by a registered pharmacist or doctor before a family sees it. The demo household is invented.
+confirmed by a registered pharmacist or doctor before a family sees it, in the app, by USSD or by SMS. The demo
+household and its phone numbers are invented.
 
 ## Acknowledgements
 
-Built for the **International AI Builders Congress 2026** (HealthSphere AI → ChronicCare AI), with thanks to
-**CloudCamp Bangladesh** and **Daffodil International University**.
+Built for **Banglalink AppQuest 2.0** on **Banglalink Applink**, on top of OushodhSathi, first built for the
+**International AI Builders Congress 2026** (HealthSphere AI → ChronicCare AI) with thanks to **CloudCamp
+Bangladesh** and **Daffodil International University**.
 
-More: the [MCP server](mcp/README.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md) · [the demo video's shot list](docs/video/SHOTLIST.md).
+More: [Applink layer](docs/APPLINK.md) · [MCP server](mcp/README.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md).
