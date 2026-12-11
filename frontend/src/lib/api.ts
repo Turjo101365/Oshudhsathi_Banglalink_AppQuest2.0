@@ -1,0 +1,279 @@
+import type {
+  AuditEntry, BPPhotoReading, BPTrend, CallAttempt, CallHistory, CallSettings, CallTurn, WaCheckin, CaseSummary, CleanupItem, FlagWhy, EmergencyPage, EvalResult, SyntheticEval, FamilyStatus, Flag, Health, MedicineItem,
+  ActivityEntry, ModelsInfo, NextStep, Passport, Patient, PilotStats, Question, RamadanRequest, Report, ReviewQueue,
+  AdherenceSummary, DoseTick, Proportion, KidneyView, ReviewerAccount, Slot, ReviewerInvite, SathiReply, Savings, Today, VisitPrep,
+} from "./types";
+import { familyKey } from "./familyKey";
+
+// A production build on Vercel without NEXT_PUBLIC_API_URL would quietly call localhost from every phone.
+const configuredApi = process.env.NEXT_PUBLIC_API_URL;
+if (!configuredApi && process.env.NODE_ENV === "production" && process.env.VERCEL) {
+  throw new Error("NEXT_PUBLIC_API_URL must be set for a production build");
+}
+export const API_URL = (configuredApi || "http://localhost:8000").replace(/\/$/, "");
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+/*
+ * The hosted API sleeps after ~15 idle minutes (free Render plan) and takes up to ~2 minutes to wake. While
+ * it wakes, requests fail with a network error (the gateway's reply has no CORS headers) or a 502/503/504.
+ * Instead of showing an error, every request waits for /health to answer, then retries once.
+ * "api:waking" / "api:awake" events drive the visible notice (components/ServerWaking.tsx).
+ */
+const WAKE_LIMIT_MS = 150_000;
+let waking: Promise<boolean> | null = null;
+
+function emit(name: "api:waking" | "api:awake") {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(name));
+}
+
+async function healthOk(timeoutMs: number): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_URL}/health`, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Resolves true once the API answers /health (false after ~2.5 minutes). Shared by every caller. */
+export function wakeServer({ silent = false }: { silent?: boolean } = {}): Promise<boolean> {
+  if (!waking) {
+    waking = (async () => {
+      const started = Date.now();
+      if (await healthOk(4000)) return true;
+      if (!silent) emit("api:waking");
+      while (Date.now() - started < WAKE_LIMIT_MS) {
+        if (await healthOk(20_000)) {
+          emit("api:awake");
+          return true;
+        }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      emit("api:awake");
+      return false;
+    })().finally(() => {
+      waking = null;
+    });
+  } else if (!silent) {
+    emit("api:waking");
+  }
+  return waking;
+}
+
+const SLEEPING = new Set([0, 502, 503, 504]);
+
+async function send(path: string, init: RequestInit & { token?: string; pid?: number; admin?: string }): Promise<Response> {
+  const { token, pid, admin, headers, ...rest } = init;
+  const key = pid !== undefined ? familyKey(pid) : null;
+  try {
+    return await fetch(`${API_URL}${path}`, {
+      ...rest,
+      headers: {
+        ...(rest.body && !(rest.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { "X-Reviewer-Token": token } : {}),
+        ...(key ? { "X-Family-Key": key } : {}),
+        ...(admin ? { "X-Admin-Token": admin } : {}),
+        ...headers,
+      },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0, "offline");
+  }
+}
+
+async function request<T>(path: string, init: RequestInit & { token?: string; pid?: number; admin?: string } = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await send(path, init);
+    if (SLEEPING.has(res.status)) throw new ApiError(res.status, res.statusText);
+  } catch (err) {
+    // Retry only if the server really was asleep: a sleeping server never ran the request. If it is up, the
+    // failure was real (or a dropped upload that may have run), so it is reported, never sent twice.
+    if (!(err instanceof ApiError) || !SLEEPING.has(err.status)) throw err;
+    if (await healthOk(4000)) throw err;
+    if (!(await wakeServer())) throw err;
+    res = await send(path, init);
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = (await res.json()).detail ?? detail;
+    } catch {}
+    throw new ApiError(res.status, typeof detail === "string" ? detail : JSON.stringify(detail));
+  }
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+const json = (body: unknown) => JSON.stringify(body);
+
+export const api = {
+  health: () => request<Health>("/health"),
+  evalRetrieval: () => request<{ run_at: string | null; cases: number | null; sources: Record<string, number> | null;
+    embed_model: string | null; methods: Record<string, Record<"recall@1" | "recall@3", Proportion>> | null }>("/eval/retrieval"),
+  evalModels: () => request<{
+    intent: { status: string; heldout_human: number; required: number; enabled: boolean };
+    adherence_risk: { status: string; households: number; required_households: number; household_weeks: number; required_household_weeks: number };
+  }>("/eval/models"),
+  evalResults: () => request<EvalResult[]>("/eval/results"),
+  syntheticEval: () => request<SyntheticEval>("/eval/synthetic"),
+  pilotStats: () => request<PilotStats>("/pilot/stats"),
+  models: () => request<ModelsInfo>("/models"),
+  // changes the model for everyone: reviewers only
+  setModel: (token: string, kind: "vision" | "text", choice: { provider: string; model: string } | null) =>
+    request<ModelsInfo>("/models/preference", { method: "PUT", body: json({ kind, ...(choice ?? {}) }), token }),
+
+  // family (each call sends that household's private key, see lib/familyKey.ts)
+  createPatient: (body: { name: string; name_bn?: string | null; age: number; district?: string | null; conditions: string[];
+    consent: true; family_email?: string | null; email_opt_in?: boolean }) =>
+    request<Patient & { family_key: string }>("/patients", { method: "POST", body: json(body) }),
+  // a reviewer's token also opens any household (the dashboard's patient panel)
+  patient: (id: number, token?: string) => request<Patient>(`/patients/${id}`, { pid: id, token }),
+  items: (id: number, token?: string) => request<MedicineItem[]>(`/patients/${id}/items`, { pid: id, token }),
+  addItem: (id: number, body: Partial<MedicineItem>, confirmed = false) =>
+    request<MedicineItem>(`/patients/${id}/items?confirmed=${confirmed}`, { method: "POST", body: json(body), pid: id }),
+  patchItem: (id: number, itemId: number, body: Partial<MedicineItem>) =>
+    request<MedicineItem>(`/items/${itemId}`, { method: "PATCH", body: json(body), pid: id }),
+  suggestBrands: (q: string) =>
+    request<{ brand: string; generic: string; strength: string | null }[]>(`/brands/suggest?q=${encodeURIComponent(q)}`),
+  deleteItem: (id: number, itemId: number) => request<void>(`/items/${itemId}`, { method: "DELETE", pid: id }),
+
+  scan: (id: number, photos: File[]) => {
+    const fd = new FormData();
+    photos.forEach((p) => fd.append("photos", p));
+    return request<{ items: MedicineItem[]; mode: "demo" | "live"; model_id: string | null; warnings: string[] }>(
+      `/patients/${id}/scan`,
+      { method: "POST", body: fd, pid: id },
+    );
+  },
+  check: (id: number) => request<{ flags_total: number; flags_new: number; review_state: string }>(
+    `/patients/${id}/check`, { method: "POST", pid: id },
+  ),
+  status: (id: number) => request<FamilyStatus>(`/patients/${id}/status`, { pid: id }),
+  familyFlags: (id: number) => request<Flag[]>(`/patients/${id}/flags?view=family`, { pid: id }),
+  passport: (id: number) => request<Passport>(`/patients/${id}/passport`, { pid: id }),
+  report: (id: number) => request<Report>(`/patients/${id}/report`, { pid: id }),
+  nextStep: (id: number, lang: string, phrase = false) =>
+    request<NextStep>(`/patients/${id}/next-step?lang=${lang}&phrase=${phrase}`, { pid: id }),
+  // speech to text for Sathi's text box; 503 = use the browser's own recognition
+  // id null: a visitor on a public page, no household
+  transcribe: (id: number | null, audio: Blob, lang: string) => {
+    const fd = new FormData();
+    fd.append("audio", audio, "speech.wav");
+    fd.append("lang", lang === "bn" ? "bn" : "en");
+    if (id !== null) fd.append("patient_id", String(id));
+    return request<{ text: string }>("/sathi/transcribe", { method: "POST", body: fd, pid: id ?? undefined });
+  },
+  askSathi: (id: number | null, question: string, lang: string) =>
+    request<SathiReply>("/assistant/ask", { method: "POST", body: json({ patient_id: id, question, lang }), pid: id ?? undefined }),
+  questions: (id: number) => request<Question[]>(`/patients/${id}/questions`, { pid: id }),
+  askPharmacist: (id: number, text: string) =>
+    request<Question>(`/patients/${id}/questions`, { method: "POST", body: json({ text }), pid: id }),
+  questionsSeen: (id: number) => request<void>(`/patients/${id}/questions/seen`, { method: "POST", pid: id }),
+  seen: (id: number, what: "results" | "passport") =>
+    request<void>(`/patients/${id}/seen`, { method: "POST", body: json({ what }), pid: id }),
+  patchPatient: (id: number, body: { allergies?: string[]; emergency_contact_name?: string | null;
+    emergency_contact_phone?: string | null; visit_questions?: string[]; family_email?: string | null; email_opt_in?: boolean; sex?: "female" | "male" | null }) =>
+    request<Patient>(`/patients/${id}`, { method: "PATCH", body: json(body), pid: id }),
+  emergencyToken: (id: number) => request<{ token: string | null }>(`/patients/${id}/emergency`, { pid: id }),
+  enableEmergency: (id: number) => request<{ token: string }>(`/patients/${id}/emergency`, { method: "POST", pid: id }),
+  revokeEmergency: (id: number) => request<void>(`/patients/${id}/emergency`, { method: "DELETE", pid: id }),
+  emergency: (token: string) => request<EmergencyPage>(`/emergency/${encodeURIComponent(token)}`),
+  fhir: (id: number) => request<Record<string, unknown>>(`/patients/${id}/fhir`, { pid: id }),
+  readBP: (id: number, photo: File) => {
+    const fd = new FormData();
+    fd.append("photo", photo);
+    return request<BPPhotoReading>(`/patients/${id}/bp/read`, { method: "POST", body: fd, pid: id });
+  },
+  today: (id: number) => request<Today>(`/patients/${id}/today`, { pid: id }),
+  savings: (id: number) => request<Savings>(`/patients/${id}/savings`, { pid: id }),
+  activity: (id: number) => request<ActivityEntry[]>(`/patients/${id}/activity`, { pid: id }),
+  ramadanRequest: (id: number) => request<{ ramadan_status: string | null }>(`/patients/${id}/ramadan-request`, { method: "POST", pid: id }),
+  ramadanEnd: (id: number) => request<void>(`/patients/${id}/ramadan`, { method: "DELETE", pid: id }),
+  demoReset: () => request<{ patient_id: number; confirmed: number; pending: number; ms: number }>("/demo/reset", { method: "POST" }),
+  visit: (id: number) => request<VisitPrep>(`/patients/${id}/visit`, { pid: id }),
+  visitDone: (id: number) => request<{ next: string }>(`/patients/${id}/visit/done`, { method: "POST", pid: id }),
+  cleanup: (id: number) => request<{ to_set_aside: CleanupItem[]; set_aside: CleanupItem[] }>(`/patients/${id}/cleanup`, { pid: id }),
+  doses: (id: number, days = 1) => request<DoseTick[]>(`/patients/${id}/doses?days=${days}`, { pid: id }),
+  recordDose: (id: number, body: { item_id: number; day: string; slot: Slot; status: "taken" | "missed" }) =>
+    request<DoseTick>(`/patients/${id}/doses`, { method: "POST", body: json(body), pid: id }),
+  rotateFamilyKey: (id: number) => request<{ family_key: string }>(`/patients/${id}/family-key/rotate`, { method: "POST", pid: id }),
+  exportHousehold: (id: number) => request<Record<string, unknown>>(`/patients/${id}/export`, { pid: id }),
+  deleteHousehold: (id: number) =>
+    request<void>(`/patients/${id}`, { method: "DELETE", body: json({ confirm: "DELETE" }), pid: id }),
+  addBP: (id: number, body: { systolic: number; diastolic: number; pulse?: number; taken_on?: string; source?: "manual" | "photo" }) =>
+    request<{ ok: true; readings: Report["bp"]["readings"] }>(`/patients/${id}/bp`, { method: "POST", body: json(body), pid: id }),
+
+  // reviewer (token required)
+  me: (token: string) => request<ReviewerAccount>("/reviewer/me", { token }),
+  patients: (token: string) => request<Patient[]>("/patients", { token }),
+  queue: (token: string, status = "pending_review") => request<ReviewQueue>(`/flags?status=${status}`, { token }),
+  reviewerFlags: (token: string, id: number) => request<Flag[]>(`/patients/${id}/flags?view=reviewer`, { token }),
+  review: (token: string, flagId: number, body: { status: "confirmed" | "dismissed"; reviewer: string; note?: string;
+    checklist?: ("pack_unusual" | "unlicensed_seller")[] }) =>
+    request<Flag>(`/flags/${flagId}/review`, { method: "POST", body: json(body), token }),
+  undo: (token: string, flagId: number, reviewer: string) =>
+    request<Flag>(`/flags/${flagId}/undo?reviewer=${encodeURIComponent(reviewer)}`, { method: "POST", token }),
+  reviewerQuestions: (token: string, status: "open" | "all" = "open") =>
+    request<{ questions: Question[]; open: number }>(`/questions?status=${status}`, { token }),
+  reply: (token: string, qid: number, reply: string, reviewer: string) =>
+    request<Question>(`/questions/${qid}/reply`, { method: "POST", body: json({ reply, reviewer }), token }),
+  startNotes: (token: string, id: number) =>
+    request<{ criterion: string; text: string; omitted: string; source: string }[]>(`/patients/${id}/start-notes`, { token }),
+  adherence: (token: string, id: number) => request<AdherenceSummary>(`/patients/${id}/adherence`, { token }),
+  kidney: (token: string, id: number) => request<KidneyView>(`/patients/${id}/kidney`, { token }),
+  addKidneyTest: (token: string, id: number, body: { creatinine: number; unit: "mg/dL" | "umol/L"; taken_on: string; source: "reviewer" | "lab_report" }) =>
+    request<KidneyView>(`/patients/${id}/kidney-tests`, { method: "POST", body: json(body), token }),
+  bpTrend: (token: string, id: number) => request<BPTrend>(`/patients/${id}/bp-trend`, { token }),
+  caseSummary: (token: string, id: number, reviewer: string) =>
+    request<CaseSummary>(`/patients/${id}/case-summary?reviewer=${encodeURIComponent(reviewer)}`, { token }),
+  callSettings: (id: number) => request<CallSettings>(`/patients/${id}/calls/settings`, { pid: id }),
+  saveCallSettings: (id: number, body: { local_time: string; consent: true; consent_by: string; phone?: string | null; channel: "call" | "whatsapp" }) =>
+    request<CallSettings>(`/patients/${id}/calls/settings`, { method: "PUT", body: json(body), pid: id }),
+  stopCalls: (id: number) => request<CallSettings>(`/patients/${id}/calls/settings`, { method: "DELETE", pid: id }),
+  testCall: (id: number) => request<CallAttempt>(`/patients/${id}/calls/test`, { method: "POST", pid: id }),
+  currentCall: (id: number) => request<CallAttempt | null>(`/patients/${id}/calls/current`, { pid: id }),
+  answerCall: (id: number, aid: number) => request<CallTurn>(`/calls/sim/${aid}/answer`, { method: "POST", pid: id }),
+  declineCall: (id: number, aid: number) => request<{ status: string }>(`/calls/sim/${aid}/decline`, { method: "POST", pid: id }),
+  pressCall: (id: number, aid: number, digit: "1" | "2" | "9" | null, seq: number) =>
+    request<CallTurn>(`/calls/sim/${aid}/press`, { method: "POST", body: json({ digit, seq }), pid: id }),
+  whatsappTest: (id: number) => request<WaCheckin>(`/patients/${id}/whatsapp/test`, { method: "POST", pid: id }),
+  whatsappCurrent: (id: number) => request<WaCheckin | null>(`/patients/${id}/whatsapp/current`, { pid: id }),
+  whatsappReply: (cid: number, button: string, pid?: number) =>
+    request<WaCheckin>(`/whatsapp/sim/${cid}/reply`, { method: "POST", body: json({ button }), pid }),
+  whatsappText: (cid: number, text: string, pid?: number) =>
+    request<WaCheckin>(`/whatsapp/sim/${cid}/text`, { method: "POST", body: json({ text }), pid }),
+  callHistory: (token: string, id: number) => request<CallHistory>(`/patients/${id}/calls`, { token }),
+  flagWhy: (token: string, flagId: number) => request<FlagWhy>(`/flags/${flagId}/why`, { token }),
+  opened: (token: string, flagId: number) => request<void>(`/flags/${flagId}/opened`, { method: "POST", token }),
+  clinical: (token: string, itemId: number, body: { purpose?: string | null; purpose_bn?: string | null; stopped?: boolean; reviewer: string }) =>
+    request<MedicineItem>(`/items/${itemId}/clinical`, { method: "PATCH", body: json(body), token }),
+  approveSchedule: (token: string, id: number, reviewer: string) =>
+    request<{ approved: number }>(`/patients/${id}/schedule/approve`, { method: "POST", body: json({ reviewer }), token }),
+  confirmAllergies: (token: string, id: number, reviewer: string) =>
+    request<Patient>(`/patients/${id}/allergies/confirm`, { method: "POST", body: json({ reviewer }), token }),
+  ramadanRequests: (token: string) => request<RamadanRequest[]>("/ramadan/requests", { token }),
+  ramadanApprove: (token: string, id: number, body: { reviewer: string; note: string; items: { item_id: number; slots: ("sehri" | "iftar")[] }[] }) =>
+    request<Today>(`/patients/${id}/ramadan-approve`, { method: "POST", body: json(body), token }),
+  reviewTime: () => request<{ reviews: number; median_seconds: number | null }>("/eval/review-time"),
+  sathiEval: () => request<{ prompt_version: string; mode: string; run_at: string; cases: number;
+    by_category: Record<string, { n: number; correct: number; rate: number; target: number }>; leaks: string[];
+    latency_ms: { mean: number; p95: number } }[]>("/eval/sathi"),
+  audit: (token: string, id: number) => request<AuditEntry[]>(`/patients/${id}/reviews`, { token }),
+
+  // admin (ADMIN_TOKEN): personal reviewer invites and lost family links
+  admin: {
+    reviewers: (admin: string) => request<ReviewerAccount[]>("/admin/reviewers", { admin }),
+    createReviewer: (admin: string, body: { name: string; role: "pharmacist" | "doctor"; reg_no?: string | null }) =>
+      request<ReviewerInvite>("/admin/reviewers", { method: "POST", body: json(body), admin }),
+    revoke: (admin: string, id: number) => request<ReviewerAccount>(`/admin/reviewers/${id}/revoke`, { method: "POST", admin }),
+    reissue: (admin: string, id: number) => request<ReviewerInvite>(`/admin/reviewers/${id}/reissue`, { method: "POST", admin }),
+    familyLink: (admin: string, pid: number) =>
+      request<{ family_key: string; family_url: string }>(`/admin/patients/${pid}/family-key`, { method: "POST", admin }),
+  },
+};

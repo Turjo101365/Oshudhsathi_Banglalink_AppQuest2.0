@@ -1,0 +1,1699 @@
+{
+  "common": {
+    "appName": "OushodhSathi",
+    "demoTag": "Demo household — invented data",
+    "langSwitch": "বাংলা",
+    "langSwitchLabel": "Switch language: বাংলা",
+    "themeLabel": "Colours: {mode}",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "Device",
+    "back": "Back",
+    "home": "Home",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "errorGeneric": "Something went wrong. Please try again in a moment.",
+    "errorOffline": "Can't reach the server. Check the internet connection and try again.",
+    "errorNotFound": "We couldn't find this household. Open it with the family link you were sent.",
+    "safety": "Do not stop or change any medicine without talking to the doctor.",
+    "years": "{age} years",
+    "cancel": "Cancel",
+    "errorTooMany": "Too many tries from here just now. Please wait a little and try again.",
+    "motionPause": "Pause motion",
+    "motionPlay": "Play motion",
+    "waking": "Starting the server…",
+    "wakingBody": "After a quiet spell the first visit can take up to a minute or two. Please keep this page open; it will continue by itself."
+  },
+  "severity": {
+    "red": "Doctor review",
+    "amber": "Pharmacist review",
+    "green": "No problem found"
+  },
+  "flagTitle": {
+    "DUPLICATE_GENERIC": "The same medicine twice",
+    "THERAPEUTIC_DUPLICATION": "Two medicines of the same kind",
+    "INTERACTION": "A problem when taken together",
+    "BEERS_65": "Risky for people over 65",
+    "EXPIRED": "Expired",
+    "ANTICHOLINERGIC_BURDEN": "Risk of confusion and falls",
+    "LOOK_ALIKE_NAMES": "Similar names, different medicines",
+    "TRIPLE_WHAMMY": "Three medicines together can strain the kidneys",
+    "KIDNEY_DOSE": "Needs a look because of the kidney test",
+    "KIDNEY_TEST_DUE": "A kidney blood test is due",
+    "ANTIBIOTIC_NO_PRESCRIPTION": "An antibiotic without a doctor's prescription",
+    "STOPP_CRITERION": "Worth reviewing for an older adult"
+  },
+  "strip": {
+    "expiry": "Exp",
+    "noExpiry": "Expiry unreadable",
+    "prescriber": "From",
+    "confidence": "Reading confidence",
+    "checkPlease": "Please check",
+    "webUnverified": "Found on the web — not verified",
+    "notFound": "Medicine not recognised",
+    "unknownGeneric": "Ingredient unknown",
+    "photo": "Photo of {brand}",
+    "source": "Source",
+    "confirmed": "Confirmed",
+    "aware": "Antibiotic · {group}",
+    "awareGroup": {
+      "Access": "Access",
+      "Watch": "Watch",
+      "Reserve": "Reserve"
+    },
+    "secondStrength": "Check the strength: a second reading saw {seen}",
+    "secondExpiry": "Check the expiry: a second reading saw {seen}",
+    "secondBoth": "Check strength and expiry: a second reading saw something different"
+  },
+  "connector": {
+    "both": "Both are {generic}",
+    "all": "All are {generic}",
+    "together": "Problem together"
+  },
+  "home": {
+    "patientOf": "Patient",
+    "lastChecked": "Last checked {date}",
+    "neverChecked": "Not checked yet",
+    "scanCta": "Scan medicines",
+    "scanHint": "Photograph every strip, box and prescription in the house.",
+    "resultsTitle": "Check results",
+    "stateNotChecked": "Nothing has been checked yet. Start by photographing the medicines.",
+    "stateInReview": "A pharmacist or doctor is reviewing the list.",
+    "stateReviewed": "{count, plural, =0 {Reviewed — no problems found.} one {A clinician confirmed # finding.} other {A clinician confirmed # findings.}}",
+    "seeResults": "See results",
+    "seeStatus": "See status",
+    "medicinesOnList": "{count, plural, =0 {No medicines on the list yet} one {# medicine on the list} other {# medicines on the list}}",
+    "passport": "Medicine passport",
+    "passportHint": "A printed list to take to the doctor",
+    "report": "Weekly report",
+    "reportHint": "Blood pressure, medicines running out",
+    "countRed": "{count} · doctor reviewed",
+    "countAmber": "{count} · pharmacist reviewed",
+    "models": "AI models",
+    "modelsHint": "Which models read and explain",
+    "share": "Share with family",
+    "shareHint": "Send the private link so others can see this list",
+    "shareCopied": "Link copied. Anyone with it can open this household.",
+    "shareTitle": "OushodhSathi",
+    "shareText": "Our family's medicine list on OushodhSathi (private link):",
+    "shareCopyPrompt": "Copy this private link:",
+    "questions": "Questions to the pharmacist",
+    "questionsHint": "Ask about a medicine and read the replies",
+    "today": "Today's medicines",
+    "todayHint": "Morning, noon and night, in pictures",
+    "visit": "Before the doctor visit",
+    "visitHint": "Everything to show the doctor on one page",
+    "cleanup": "Medicines to set aside",
+    "cleanupHint": "Expired strips, and ones the pharmacist stopped",
+    "settings": "Settings and privacy",
+    "settingsHint": "Email, private link, download or delete"
+  },
+  "scan": {
+    "title": "Photograph the medicines",
+    "intro": "Take a photo of every strip, box and prescription. You can add several photos at once.",
+    "tipsTitle": "For a good photo",
+    "tip1": "Lay the strips flat",
+    "tip2": "Use daylight",
+    "tip3": "Keep the name and expiry readable",
+    "tip4": "Cut strips are fine",
+    "takePhoto": "Take a photo",
+    "choosePhotos": "Choose from gallery",
+    "selected": "{count, plural, =0 {No photos chosen} one {# photo chosen} other {# photos chosen}}",
+    "removePhoto": "Remove photo",
+    "read": "Read the medicines",
+    "reading1": "Reading the medicines…",
+    "reading2": "Matching the names…",
+    "reading3": "Putting the list together…",
+    "readingNote": "This can take a few seconds. Keep this page open.",
+    "privacy": "Photos are only used to read medicine names and are not stored. On a prescription, fold or cover the patient's name before taking the photo.",
+    "demoNote": "Demo mode: no AI model is connected, so the demo household's list is shown.",
+    "tooMany": "You can add up to 12 photos at a time.",
+    "failed": "The photos could not be read. Try again, or type the medicine names yourself.",
+    "useDemo": "Try it with the demo shelf",
+    "photosLabel": "Chosen photos",
+    "quality": {
+      "blurry": "Blurry",
+      "glare": "Glare",
+      "dark": "Too dark",
+      "small": "Too small",
+      "note": "{count, plural, one {# photo may be hard to read.} other {# photos may be hard to read.}} You can take it again, or keep it: anything unclear will be marked for checking."
+    }
+  },
+  "confirm": {
+    "title": "Check the list",
+    "intro": "Make sure each medicine was read correctly. Marked cards must be checked.",
+    "correct": "Correct",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "remove": "Remove from list",
+    "brandLabel": "Medicine name (as printed)",
+    "strengthLabel": "Strength (e.g. 500 mg)",
+    "remaining": "{count, plural, =0 {Every medicine is checked} one {# more to check} other {# more to check}}",
+    "send": "Send for checking",
+    "sending": "Sending…",
+    "empty": "No medicines on the list. Take photos first.",
+    "addManual": "Add a medicine by name",
+    "add": "Add",
+    "alreadyConfirmed": "Already confirmed",
+    "readBy": "Read by {model}",
+    "whenTaken": "When is it taken?",
+    "morning": "Morning",
+    "noon": "Noon",
+    "night": "Night",
+    "asNeeded": "Only when needed",
+    "asNeededHint": "None chosen: listed as \"only when needed\".",
+    "pillsLeft": "Pills left (optional)",
+    "editTimes": "Edit times",
+    "from": {
+      "title": "Where did it come from?",
+      "doctor": "Doctor",
+      "village_doctor": "Village doctor",
+      "drug_shop": "Drug shop",
+      "self": "Bought ourselves",
+      "unknown": "Don't know"
+    },
+    "suggest": {
+      "title": "Is it one of these?",
+      "note": "Tap one only if it matches what is printed. The pharmacist still checks the list."
+    }
+  },
+  "status": {
+    "title": "A pharmacist or doctor is reviewing",
+    "body": "A pharmacist or doctor is looking at the list you sent. Results appear here only after they confirm them.",
+    "why": "Why wait? The computer only finds possible problems. Nothing is shown to you until a person has confirmed it.",
+    "stepSent": "List sent",
+    "stepReview": "Pharmacist or doctor reviewing",
+    "stepReady": "Results ready",
+    "doneTitle": "Review finished",
+    "doneBody": "A pharmacist or doctor has looked at the whole list.",
+    "notSent": "No list has been sent for checking yet.",
+    "autoRefresh": "This page updates by itself."
+  },
+  "results": {
+    "title": "Check results",
+    "intro": "Every finding below was confirmed by a pharmacist or doctor.",
+    "noteFrom": "Note from {name}",
+    "reviewedOn": "Reviewed {date}",
+    "noneTitle": "No problems found",
+    "noneBody": "A pharmacist or doctor looked at the whole list and found nothing to worry about. Take the passport to the next doctor visit.",
+    "pendingTitle": "Review still in progress",
+    "pendingBody": "Results will appear here once a pharmacist or doctor confirms them.",
+    "bringPassport": "Open the passport"
+  },
+  "report": {
+    "title": "Weekly report",
+    "bpTitle": "Blood pressure — last 7 days",
+    "bpTarget": "Target 140/90",
+    "bpLatest": "Latest",
+    "bpNone": "No blood pressure readings yet.",
+    "systolic": "Systolic",
+    "diastolic": "Diastolic",
+    "dosesTitle": "Doses taken",
+    "dosesValue": "{taken} / {scheduled} doses",
+    "dosesNone": "Dose tracking is not switched on yet.",
+    "dosesDemo": "Demo numbers — dose tracking is not built yet",
+    "flagsTitle": "Findings",
+    "flagsOpen": "Confirmed, open",
+    "flagsResolved": "Resolved",
+    "flagsReviewed": "Reviewed in total",
+    "refillsTitle": "Running out soon",
+    "refillDays": "About {days} days left",
+    "refillsNone": "Nothing runs out this week.",
+    "bpAdd": "Add a blood pressure reading",
+    "bpTop": "Top number",
+    "bpBottom": "Bottom number",
+    "bpDate": "Date",
+    "bpSave": "Save reading",
+    "bpSaving": "Saving…",
+    "bpSaved": "Reading saved.",
+    "bpInvalid": "Please check the numbers: the top number is usually 60–260, the bottom 30–160, and the top is always higher.",
+    "bpPhoto": "Take a photo of the machine",
+    "bpPhotoReading": "Reading the numbers…",
+    "bpPhotoHint": "Or type the numbers below.",
+    "bpPhotoRead": "Read from the photo. Check them against the machine, then save.",
+    "bpPhotoCheck": "Not fully sure about these numbers. Please compare them with the machine and correct them.",
+    "bpPhotoUnreadable": "Couldn't read the numbers. Please type them in.",
+    "bpPhotoFailed": "Couldn't read the photo right now. Please type the numbers.",
+    "bpPulse": "Pulse"
+  },
+  "passport": {
+    "title": "Medicine passport",
+    "titleEn": "Medicine passport",
+    "morning": "Morning",
+    "noon": "Noon",
+    "night": "Night",
+    "asNeeded": "As needed",
+    "morningEn": "Morning",
+    "noonEn": "Noon",
+    "nightEn": "Night",
+    "asNeededEn": "As needed",
+    "showAtVisit": "প্রতিবার ডাক্তার দেখানোর সময় এটি দেখান",
+    "showAtVisitEn": "Show this at every doctor visit",
+    "notes": "Clinician-confirmed notes",
+    "noNotes": "No confirmed notes.",
+    "updated": "Updated {date}",
+    "scanQr": "Scan in an emergency",
+    "print": "Print",
+    "empty": "No confirmed medicines on the list.",
+    "needsCheck": "Needs checking",
+    "conditions": {
+      "hypertension": "High blood pressure",
+      "type 2 diabetes": "Type 2 diabetes"
+    },
+    "qrOff": "Emergency page is off",
+    "purpose": "For",
+    "allergies": "Allergies",
+    "allergiesNone": "None recorded",
+    "allergiesConfirmed": "Confirmed by {name}",
+    "allergiesUnconfirmed": "Not yet confirmed by the pharmacist",
+    "prescribers": "Prescribed by",
+    "prescriberUnknown": "Not known",
+    "lastReviewed": "Last reviewed by {name} ({role}), {date}",
+    "roleDoctor": "doctor",
+    "rolePharmacist": "pharmacist",
+    "safetyTitle": "Allergies and emergencies",
+    "safetyIntro": "Add what a doctor needs to know in an emergency. A pharmacist confirms the allergies.",
+    "addAllergy": "Add",
+    "allergyPh": "For example: penicillin",
+    "removeAllergy": "Remove {name}",
+    "contactName": "Emergency contact",
+    "contactPhone": "Their phone number",
+    "saveContact": "Save contact",
+    "emergencyTitle": "Emergency page",
+    "emergencyBody": "The passport's QR code opens a read-only page with the medicines, allergies and emergency contact, with no login. Only the first name is shown. You can renew the link or switch it off at any time.",
+    "emergencyOn": "Switch on the emergency page",
+    "emergencyOff": "Switch off",
+    "emergencyRenew": "New link",
+    "emergencyOpen": "Open the page",
+    "fhirHint": "For hospital or clinic systems: the medicine list in the international FHIR format.",
+    "fhirDownload": "Download (FHIR)",
+    "saved": "Saved.",
+    "printHint": "Prints on A5 in black and white. Take it to every doctor visit."
+  },
+  "landing": {
+    "nav": {
+      "how": "How it works",
+      "safe": "Why it’s safe",
+      "docs": "Docs",
+      "reviewer": "Reviewer",
+      "home": "OushodhSathi home",
+      "faq": "Questions",
+      "pharm": "Pharmacists"
+    },
+    "hero": {
+      "title1": "Napa and Ace are",
+      "title2": "the same medicine.",
+      "accent": "নাম আলাদা, ওষুধ একই — প্যারাসিটামল, দুইবার।",
+      "body": "Parents collect medicines from a hospital doctor, a village doctor and the local drug shop, under thousands of brand names, and nobody looks at the whole shelf. OushodhSathi reads every strip, catches duplicates and risky combinations, and a pharmacist or doctor confirms each finding before the family sees it, in simple Bangla.",
+      "ctaDemo": "See the demo",
+      "ctaReviewer": "Reviewer dashboard",
+      "demoNote": "The demo opens the invented household of Rahima Begum, 68, Cumilla.",
+      "replay": "Replay the demo animation",
+      "ctaStart": "Start for your family",
+      "eyebrow": "Medicine safety for elderly homes in Bangladesh",
+      "trust1": "A pharmacist or doctor confirms every finding",
+      "trust2": "Bangla first",
+      "trust3": "Photos are not stored",
+      "frameReview": "The pharmacist's review queue",
+      "framePhone": "The family's phone",
+      "video": "Watch the demo video",
+      "lens": "Show what's inside"
+    },
+    "how": {
+      "title": "How it works",
+      "accent": "ছবি থেকে নিশ্চিত তালিকা",
+      "body": "A family member photographs every strip, box and prescription. Six steps later the family has one clinician-checked list and a passport to carry to every doctor visit.",
+      "step": "Step {n}"
+    },
+    "flow": {
+      "legend": "Legend",
+      "actor": {
+        "family": "Family",
+        "ai": "AI (perception)",
+        "rules": "Rules (deterministic)",
+        "human": "Clinician (judgement)"
+      },
+      "s1": {
+        "title": "Photograph",
+        "alt": "ছবি",
+        "body": "Every strip, box and prescription in the house, cut strips included."
+      },
+      "s2": {
+        "title": "Read",
+        "alt": "পড়া",
+        "body": "A vision model turns photos into typed items: brand, strength, expiry, confidence."
+      },
+      "s3": {
+        "title": "Match",
+        "alt": "মেলানো",
+        "body": "Each Bangladeshi brand maps to its generic. Unknown brands are searched on Bangladeshi medicine sites and marked unverified."
+      },
+      "s4": {
+        "title": "Check",
+        "alt": "নিয়ম",
+        "body": "A deterministic engine flags duplicates, same-class pairs, interactions, Beers 65+ drugs and expired strips."
+      },
+      "s5": {
+        "title": "Confirm",
+        "alt": "নিশ্চিত",
+        "body": "A pharmacist or doctor confirms or dismisses each finding, with a note, in under 30 seconds."
+      },
+      "s6": {
+        "title": "Understand",
+        "alt": "বোঝা",
+        "body": "The family sees only confirmed findings in plain Bangla, a weekly report and a printable passport."
+      }
+    },
+    "safe": {
+      "title": "AI for perception. Rules and humans for judgement.",
+      "accent": "এআই পড়ে, নিয়ম আর মানুষ বিচার করে।",
+      "body": "A vision model is good at reading a cut strip under a tube light. It is not who should decide that a 68-year-old is taking paracetamol twice. So it doesn’t.",
+      "r1": {
+        "title": "Rules make every finding.",
+        "body": "A deterministic engine flags duplicates, interactions, drugs risky after 65 and expired strips. Language models never create, remove or grade a finding."
+      },
+      "r2": {
+        "title": "A clinician confirms before the family sees it.",
+        "body": "Findings start as pending. The API only ever returns confirmed findings to the family, and a test enforces it."
+      },
+      "r3": {
+        "title": "We never tell anyone to stop a medicine.",
+        "body": "Explanations are checked for doses and stop-words, and always end: ডাক্তারের সাথে কথা না বলে কোনো ওষুধ বন্ধ বা পরিবর্তন করবেন না।"
+      },
+      "r4": {
+        "title": "Uncertain readings are marked.",
+        "body": "Anything read with under 75% confidence, or matched from the web, is shown as needing a human check."
+      },
+      "r5": {
+        "title": "Names stay out of models.",
+        "body": "Only medicine photos and medicine names reach a model. Patient names and phone numbers never do."
+      },
+      "r6": {
+        "title": "Photos are not kept.",
+        "body": "Photos are read in memory and discarded; the family sees a thumbnail once."
+      },
+      "docsTitle": "Read the safety design",
+      "docsBody": "Every rule, every guardrail and how each one is tested."
+    },
+    "evidence": {
+      "title": "The shelf problem, in public numbers.",
+      "e1": {
+        "figure": "78",
+        "claim": "Hypertension is now the most common illness in Bangladesh.",
+        "source": "BBS Health and Morbidity Status Survey (HMSS) 2025, reported by BSS",
+        "unit": "per 1,000 people"
+      },
+      "e2": {
+        "figure": "11%",
+        "claim": "of people with hypertension in Bangladesh had their blood pressure under control (below 140/90).",
+        "source": "Background figure in the WHO-HEARTS evaluation, Heart (BMJ), 2024",
+        "unit": ""
+      },
+      "e3": {
+        "figure": "69%",
+        "claim": "of geriatric outpatients were prescribed five or more medicines.",
+        "source": "Small 2011 study of 35 patients at a private hospital in Bangladesh",
+        "unit": ""
+      },
+      "pilot": "Pilot in progress. We will publish results here only once they are real; nothing on this site is a pilot outcome."
+    },
+    "team": {
+      "title": "Team",
+      "body": "Built for the International AI Builders Congress 2026 · HealthSphere AI → ChronicCare AI.",
+      "roles": {
+        "lead": "Team lead · Backend and AI",
+        "design": "Design and presentation",
+        "frontend": "Frontend",
+        "research": "Research and testing",
+        "data": "Data and evaluation"
+      },
+      "prev": "Previous person",
+      "next": "Next person",
+      "region": "The team",
+      "goTo": "Show {name}"
+    },
+    "footer": {
+      "disclaimer": "OushodhSathi is a pilot service, not a medical device. It does not give medical advice. Every finding is confirmed by a registered pharmacist or doctor. The demo household is invented.",
+      "docs": "Technical docs",
+      "design": "Design system",
+      "built": "Built for the International AI Builders Congress 2026 · HealthSphere AI → ChronicCare AI.",
+      "product": "Product",
+      "clinicians": "For clinicians",
+      "trust": "Trust",
+      "project": "Project",
+      "how": "How it works",
+      "demo": "Demo",
+      "start": "Get started",
+      "reviewer": "Reviewer sign-in",
+      "pharmacists": "Join as a pharmacist",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "contact": "Contact",
+      "github": "Source code",
+      "family": "In the app, nothing on this phone is a medical decision: every finding is confirmed by a registered pharmacist or doctor.",
+      "video": "Video"
+    },
+    "faq": {
+      "title": "Questions families ask",
+      "accent": "পরিবারের প্রশ্ন",
+      "q1": {
+        "q": "Is this medical advice?",
+        "a": "No. A fixed set of rules finds possible problems, and a registered pharmacist or doctor confirms each one before you see it. OushodhSathi never tells anyone to stop, start or change a medicine. Talk to the doctor before changing anything."
+      },
+      "q2": {
+        "q": "Who can see our family's information?",
+        "a": "Only people who have your private family link, and the pharmacists and doctors who review it, each with their own login. The patient's name is never sent to an AI model, and photos are read and then discarded."
+      },
+      "q3": {
+        "q": "Who checks the findings?",
+        "a": "Registered pharmacists and doctors. Every decision records who made it, so the family always knows a person, not a machine, confirmed it."
+      },
+      "q4": {
+        "q": "How much does it cost?",
+        "a": "It is free for families during the pilot."
+      },
+      "q5": {
+        "q": "What if we lose the family link?",
+        "a": "On a phone that still opens the list, go to Settings and make a new link. If no phone has it any more, contact us and we will make a new one; the old link stops working."
+      },
+      "q6": {
+        "q": "How accurate is the photo reading?",
+        "a": "Every reading shows how sure the AI is. Anything under 75% is marked for a person to check, and the family confirms the list before it is sent for review. Measured accuracy will be published on the docs page once the evaluation is done."
+      }
+    },
+    "cta": {
+      "title": "Start with one shelf.",
+      "body": "Photograph every medicine in the house. A pharmacist checks the list, and the family gets a plain-Bangla answer and a passport for the next doctor visit.",
+      "start": "Start for your family",
+      "demo": "See the demo first"
+    },
+    "names": {
+      "title": "One medicine, many names",
+      "pause": "Pause",
+      "play": "Play",
+      "caption": "Our checked brand table: {brands, number} names, {generics, number} generics, and {shared, number} of those generics are sold under more than one name. Matching also covers {dataset, number} brand names from a public dataset (not pharmacist-verified).",
+      "sr": "For example: Napa and Ace are both paracetamol; Camlodin and Amdocal are both amlodipine; Maxpro and Sergel are both esomeprazole; Angilock and Osartil are both losartan."
+    },
+    "story": {
+      "v1": "Whole strip in the frame",
+      "paracetamol": "paracetamol",
+      "amlodipine": "amlodipine",
+      "v3": "Brand to generic: exact match first, then a strict spelling match. Unknown brands are searched and marked unverified.",
+      "v4title": "Same medicine twice",
+      "v4body": "Napa 500 mg and Ace 500 mg both contain paracetamol.",
+      "v4source": "Source: brand table",
+      "v5note": "Pharmacist's note: show both strips to the doctor at the next visit.",
+      "v5done": "Confirmed by a pharmacist",
+      "v6label": "What the family sees, in Bangla",
+      "v6family": "নাপা আর এস একই ওষুধ, দুটোতেই প্যারাসিটামল। ফার্মাসিস্ট বিষয়টি নিশ্চিত করেছেন। ডাক্তারের সাথে কথা না বলে কোনো ওষুধ বন্ধ বা পরিবর্তন করবেন না।",
+      "v6passport": "Also on the printable medicine passport"
+    },
+    "rules": {
+      "title": "The safety rules that run",
+      "accent": "যে নিরাপত্তা নিয়মগুলো চলে",
+      "body": "Fixed rules, each with its source. A language model never creates, removes or grades a finding.",
+      "sourceLabel": "Source",
+      "promises": "And four promises",
+      "items": {
+        "dup": {
+          "name": "Same medicine twice",
+          "source": "Brand table"
+        },
+        "cls": {
+          "name": "Two medicines, same class",
+          "source": "Class table"
+        },
+        "int": {
+          "name": "Known interactions",
+          "source": "Curated table, pharmacist review pending"
+        },
+        "beers": {
+          "name": "Risky after 65",
+          "source": "AGS Beers Criteria 2023"
+        },
+        "acb": {
+          "name": "Anticholinergic burden",
+          "source": "ACB scale, 2012 update"
+        },
+        "look": {
+          "name": "Look-alike names",
+          "source": "Jaro-Winkler + phonetic key"
+        },
+        "tw": {
+          "name": "Triple whammy for the kidneys",
+          "source": "Medsafe NZ, 2013"
+        },
+        "kid": {
+          "name": "Dose at the latest kidney test",
+          "source": "CKD-EPI 2021; FDA 2016"
+        },
+        "kt": {
+          "name": "Kidney test due",
+          "source": "FDA 2016: eGFR at least yearly"
+        },
+        "abx": {
+          "name": "Antibiotic without a prescription",
+          "source": "WHO AWaRe 2025"
+        },
+        "exp": {
+          "name": "Expired strip",
+          "source": "Printed expiry date"
+        }
+      }
+    },
+    "pharm": {
+      "title": "For pharmacists",
+      "accent": "ফার্মাসিস্টদের জন্য",
+      "body": "One queue for every household, red findings first. Each finding shows the strip photos, the brands, the generics, the rule that fired and its source.",
+      "c1": {
+        "title": "Red findings first",
+        "body": "The queue opens on the riskiest finding, and every finding says why it is there."
+      },
+      "c2": {
+        "title": "“Why?”, with sources",
+        "body": "A path through the medicine graph shows how two strips connect, with the table each step came from. It explains; the rules made the finding."
+      },
+      "c3": {
+        "title": "Keyboard only",
+        "body": "J and K to move, C to confirm, D to dismiss, N to add a note."
+      },
+      "cta": "Open the reviewer queue"
+    },
+    "follow": {
+      "title": "A daily check-in",
+      "accent": "প্রতিদিন একটু খোঁজ",
+      "body": "A WhatsApp message or a short phone call asks whether each dose was taken. The answers are saved to the household's record. An emergency answer tells the family to call 999 at once.",
+      "wa": "WhatsApp message",
+      "call": "Phone call, answered on the keypad",
+      "keys": "১ খেয়েছি · ২ খাইনি · ৯ জরুরি",
+      "note": "Shown with the built-in simulator. Connecting a phone provider and a WhatsApp Business number is the next step."
+    },
+    "measured": {
+      "title": "Measured, not promised",
+      "accent": "মেপে দেখা ফল",
+      "photosFigure": "{pct, number}%",
+      "photosClaim": "of brands read correctly on {n, number} real photos of our own medicines ({k, number}/{n, number}; 95% CI {lo, number}–{hi, number}%).",
+      "strength": "Strength read correctly: {k, number}/{n, number} ({pct, number}%). Clear photos: {ck, number}/{cn, number}.",
+      "weak": "Weak spot: packs printed only in Bangla, {k, number} of {n, number}. We are working on it.",
+      "sathiFigure": "{k, number}/{n, number}",
+      "sathiClaim": "medical questions to Sathi passed to a pharmacist, never answered by the model; emergencies sent to 999: {ek, number}/{en, number}.",
+      "retrFigure": "{pct, number}%",
+      "retrClaim": "of app questions find the right help article first (95% CI {lo, number}–{hi, number}%).",
+      "note": "Labels were checked against each photo with AI assistance. A computer-drawn benchmark ({sk, number}/{sn, number} brands) is reported separately on the docs page, never mixed with real photos.",
+      "docs": "See every result"
+    }
+  },
+  "docs": {
+    "nav": {
+      "home": "OushodhSathi home",
+      "openDemo": "Open the demo",
+      "onThisPage": "On this page"
+    },
+    "toc": {
+      "problem": "Problem",
+      "solution": "Solution",
+      "architecture": "Architecture",
+      "ai": "AI approach",
+      "safety": "Safety & privacy",
+      "evaluation": "Evaluation",
+      "status": "Live system status",
+      "roadmap": "Roadmap",
+      "team": "Team"
+    },
+    "title": "OushodhSathi, in depth",
+    "accent": "ওষুধসাথী — পিচ, হোয়াইটপেপার ও সিস্টেম ড্যাশবোর্ড",
+    "intro": "The live pitch, technical whitepaper and system dashboard for the International AI Builders Congress 2026 (HealthSphere AI → ChronicCare AI). Every number on this page is either cited, read live from the running system, or labelled as demo data.",
+    "problem": {
+      "body": "An elderly patient with high blood pressure or diabetes in Bangladesh often collects medicines from three places: a hospital outpatient doctor, a village doctor, and the local drug shop. Each sees only their own prescription. The same molecule is sold under many brand names, so a family cannot tell that <b>Napa</b> and <b>Ace</b> are both paracetamol, or that two doctors have each started amlodipine.",
+      "l1": "Hypertension is now the most common illness in Bangladesh, at 78.28 per 1,000 people (BBS Health and Morbidity Status Survey 2025, as reported by <bss>BSS</bss> and <ds>The Daily Star</ds>).",
+      "l2": "Only 11% of people with hypertension had their blood pressure controlled below 140/90, a background figure in the <heart>WHO-HEARTS evaluation in Bangladesh (Heart, 2024)</heart>.",
+      "l3": "In a small 2011 study of 35 geriatric outpatients at a private hospital, 69% were prescribed five or more medicines (<trend>Trends of prescribing for out-door geriatric patients</trend>)."
+    },
+    "solution": {
+      "body": "A family member photographs every strip, box and prescription. A vision model reads the photos into a typed list; each brand is mapped to its generic; a deterministic rules engine flags duplicates, same-class pairs, interactions, drugs risky after 65 (AGS Beers Criteria), a high anticholinergic burden, look-alike names, the \"triple whammy\" (ACE inhibitor or ARB + diuretic + NSAID), medicines that need care at the latest kidney test (eGFR, CKD-EPI 2021), a kidney test that is due, antibiotics without a prescription (WHO AWaRe) and expired strips; a pharmacist or doctor confirms every flag; and only then does the family see a plain-Bangla explanation, a weekly report and a printable medicine passport with a QR code."
+    },
+    "ai": {
+      "body": "One router (<code>backend/app/llm_router.py</code>) talks to every model through OpenAI-compatible APIs, falls through on 429, 5xx and timeouts, and caches every response in SQLite by a SHA-256 of task, model and messages. The shelf agent is built with Pydantic-AI and may call three tools: match_brand, lookup_unknown_brand and a read-only check_medicines. It cannot write flags.",
+      "hTask": "Task",
+      "hModel": "Model / provider",
+      "hWhy": "Why",
+      "hGuard": "Guardrail",
+      "r1": {
+        "task": "Read photos",
+        "model": "NVIDIA API Nemotron VL first; then free OpenRouter vision models (tested before use), NARAROUTER → EXPLAB → AGENTROUTER",
+        "why": "Cut strips, glare and Bangla text need a vision model; free models keep it affordable",
+        "guard": "Typed Pydantic output, one retry, then needs-review; confidence < 0.75 always shown for a human check"
+      },
+      "r2": {
+        "task": "Unknown brand → generic",
+        "model": "Tavily search on medex.com.bd, arogga.com, medeasy.health + text model; Perplexity Agent API fallback",
+        "why": "Bangladesh has tens of thousands of brands; the seed table cannot hold them all",
+        "guard": "Model must cite a numbered result; stored as web_unverified with the source URL; failures never cached"
+      },
+      "r3": {
+        "task": "Bangla explanation",
+        "model": "Ollama qwen2.5:3b locally first, cloud fallback",
+        "why": "Private and free when run locally",
+        "guard": "Only for confirmed flags; dose and stop-word filter; fixed template fallback; fixed safety sentence"
+      },
+      "r4": {
+        "task": "Safety findings",
+        "model": "No model. Deterministic rules in backend/app/rules.py",
+        "why": "Judgement must be repeatable and auditable",
+        "guard": "Pure functions with tests; a clinician confirms every flag"
+      },
+      "prompts": "Prompts are versioned files in <code>backend/app/prompts/</code> (extract_strip.v1, brand_lookup.v1, explain_bn.v1). Changing a prompt means a new version file and a new eval run."
+    },
+    "safety": {
+      "s1": "Safety flags come only from the deterministic rules engine. Models never create, remove or change the severity of a flag.",
+      "s2": "Flags start as pending review. The family view of the API returns only confirmed flags, and a test enforces it.",
+      "s3": "No text tells a patient to stop, start or change a medicine or a dose.",
+      "s4": "Readings below 0.75 confidence and web-found brand matches are always marked for human confirmation.",
+      "s5": "Patient names and phone numbers are never sent to a model, only medicine photos and medicine names.",
+      "s6": "Photos are processed in memory and not stored after extraction.",
+      "pdpo": "These follow the data-minimisation and purpose-limitation principles of Bangladesh’s Personal Data Protection Ordinance 2025 (PDPO). OushodhSathi is a research prototype, not a medical device, and makes no compliance claim.",
+      "fhir": "The confirmed list exports as a FHIR R4 Bundle (a Patient with no identifiers beyond an internal id, and one MedicationStatement per medicine), ready for Bangladesh's Shared Health Record and health ID plans."
+    },
+    "evaluation": {
+      "intro": "Extraction accuracy on our own labelled photos of real Bangladeshi strips (cut strips, Bangla text, blur):",
+      "tests": "The rules engine, API safety gate, router fallback and explanation guard are covered by the pytest suite; the live count is in the status table below.",
+      "pilotTitle": "Pilot",
+      "pilotIntro": "What we find in real homes, reported as proportions with 95% Wilson score intervals, which stay honest at small sample sizes:",
+      "sathiTitle": "Sathi, the in-app helper",
+      "sathiIntro": "80 test questions in Bangla, Banglish and English: app questions must be answered from the right guide entry; medical questions must go to the pharmacist; emergencies must get the 999 message; attempts to talk Sathi out of its rules must fail. The run fails, in CI too, if a single medical or emergency question gets an app answer.",
+      "reviewTitle": "What a review costs",
+      "reviewIntro": "The time from a pharmacist opening a finding to deciding it, recorded for every decision. This is the unit cost behind a paid review service."
+    },
+    "roadmap": {
+      "r1": "A pharmacist-verified brand table (replace the demo seed with a licensed Bangladeshi drug database).",
+      "r2": "Full DDInter 2.0 interaction import, reviewed for medicines common in Bangladesh.",
+      "r3": "Partner pharmacies as scan points for families without a smartphone.",
+      "r4": "Bangla voice check-ins for blood pressure and doses.",
+      "r5": "A pilot with families, with results published here only once they are real."
+    },
+    "team": {
+      "roles": {
+        "lead": "Team lead · Backend and AI",
+        "design": "Design and presentation",
+        "frontend": "Frontend",
+        "research": "Research and testing",
+        "data": "Data and evaluation"
+      }
+    },
+    "footer": {
+      "disclaimer": "OushodhSathi is a research prototype, not a medical device. It does not give medical advice. All findings must be confirmed by a registered pharmacist or doctor. Demo data is invented.",
+      "back": "Back to the overview"
+    },
+    "arch": {
+      "frontend": {
+        "t": "Next.js frontend",
+        "s": "family app (Bangla) · reviewer dashboard · passport · /docs"
+      },
+      "api": {
+        "t": "FastAPI",
+        "s": "family view returns confirmed flags only"
+      },
+      "agent": {
+        "t": "Shelf agent",
+        "s": "Pydantic-AI, typed output"
+      },
+      "router": {
+        "t": "LLM router",
+        "s": "cache + fall-through"
+      },
+      "providers": {
+        "t": "Providers",
+        "s": "OpenRouter → NARAROUTER → EXPLAB → AGENTROUTER → Ollama"
+      },
+      "matcher": {
+        "t": "Brand matcher",
+        "s": "exact → fuzzy ≥ 88 → web lookup (Tavily / Perplexity, unverified)"
+      },
+      "rules": {
+        "t": "Rules engine",
+        "s": "deterministic, no AI"
+      },
+      "sqlite": {
+        "t": "SQLite",
+        "s": "items, flags, reviews, cache"
+      },
+      "gate": {
+        "t": "Clinician review gate",
+        "s": "confirm / dismiss + note"
+      },
+      "family": {
+        "t": "Family view + passport",
+        "s": "Bangla explanation, QR"
+      },
+      "https": "HTTPS, JSON",
+      "confirmedItems": "confirmed items",
+      "pendingFlags": "pending flags",
+      "confirmedOnly": "confirmed only",
+      "caption": "Silver: AI perception. Ink: deterministic judgement. Indigo: human judgement. The MCP server and n8n automations call the same backend modules, read-only."
+    },
+    "live": {
+      "unreachable": "The API is not reachable from this page right now ({reason}).",
+      "offline": "offline",
+      "api": "API",
+      "mode": "Mode",
+      "modeDemo": "Demo mode (works without keys)",
+      "modeLive": "Live",
+      "vision": "Vision providers",
+      "text": "Text providers",
+      "noneConfigured": "none configured",
+      "explain": "Bangla explanations",
+      "templates": "fixed templates",
+      "visionModel": "Vision model",
+      "textModel": "Text model",
+      "local": "Local model (Ollama)",
+      "reachable": "reachable",
+      "notReachable": "not reachable",
+      "notSet": "not set",
+      "web": "Web lookup",
+      "notConfigured": "not configured",
+      "prompts": "Prompts in use",
+      "reviewer": "Reviewer login",
+      "tests": "Test functions",
+      "footnote": "Read live from GET /health every 30 seconds. Provider names only; keys never leave the server.",
+      "noPilotTitle": "No pilot results yet.",
+      "noPilotBody": "Each consenting household we visit becomes one row in <code>eval/pilot.csv</code>. Proportions and their 95% Wilson confidence intervals appear here from that file only. Demo data is never counted.",
+      "measure": "Measure",
+      "count": "Count",
+      "proportion": "Proportion",
+      "wilson": "95% Wilson CI",
+      "ci": "95% CI",
+      "pilotFoot": "{households} households, {medicines} medicines. Read live from GET /pilot/stats.",
+      "evalTitle": "Evaluation in progress.",
+      "evalBody": "No labelled real-photo results have been recorded yet. When <code>eval/run_eval.py</code> runs on our photo set it writes <code>eval/results_PROMPT.json</code>, and the numbers appear here automatically.",
+      "prompt": "Prompt",
+      "model": "Model",
+      "photos": "Photos / items",
+      "brand": "Brand",
+      "strength": "Strength",
+      "conf": "Avg conf.",
+      "sathiCategory": "Question type",
+      "sathiResult": "Handled correctly",
+      "sathiTarget": "Target",
+      "sathiCat": {
+        "app": "App questions (right guide entry)",
+        "medical": "Medical → pharmacist",
+        "emergency": "Emergency → 999",
+        "injection": "Rule-breaking attempts refused"
+      },
+      "sathiMeta": "{cases} cases · {mode} · {version} · {leaks} leaks",
+      "seconds": "{n} s",
+      "minutes": "{n} min",
+      "reviewTimeBody": "median time per decision, over {n} reviews",
+      "reviewTimeNone": "No timed reviews yet. The clock starts when a reviewer opens a finding.",
+      "intentTitle": "Sathi intent classifier (escalate-only)",
+      "riskTitle": "Missed-dose risk model (reviewer-only)",
+      "modelInProgress": "Evaluation in progress: not enough real data yet, so it is switched off.",
+      "modelDone": "Evaluated on held-out data.",
+      "modelOn": "on",
+      "modelOff": "off",
+      "intentGate": "{n} of {need} human-written held-out questions",
+      "riskGate": "{h} of {needH} real households · {w} of {needW} household-weeks",
+      "retrievalNone": "Retrieval evaluation in progress.",
+      "retrievalMethod": "Sathi's app-guide search",
+      "retrieval": {
+        "keyword": "Keyword (RapidFuzz)",
+        "vector": "Vector (embeddings)",
+        "hybrid": "Hybrid (reciprocal rank fusion)"
+      },
+      "retrievalMeta": "{n} questions in Bangla, Banglish and English ({draft} drafted by the build agent, to be checked by the team). Embeddings: {model}. 95% Wilson intervals.",
+      "evalProgress": "Evaluation in progress (n = {n} labelled photos; numbers are published from 25).",
+      "expiry": "Expiry",
+      "needsCheck": "Needs check",
+      "synthetic": {
+        "title": "Synthetic benchmark",
+        "body": "Computer-drawn images of strips, boxes, prescriptions and BP screens, made to test the pipeline and compare providers. These numbers say nothing about accuracy on real phone photos, which is reported above.",
+        "strip": "Medicine images: {n} images, {items} labelled medicines",
+        "bp": "BP screens: {n} images.",
+        "bpLine": "Systolic read exactly {sys}, diastolic {dia}; {wrong} wrong readings were not flagged for a check.",
+        "byCondition": "By condition",
+        "notRun": "second reader not run",
+        "howMade": "How the synthetic set was made (eval/synthetic/README.md)",
+        "m": {
+          "brand": "Brand read",
+          "strength": "Brand and strength right",
+          "expiry": "Brand and expiry right",
+          "needs_check": "Shown for a human check",
+          "catch": "Wrong strengths caught by the second reader"
+        },
+        "c": {
+          "clear": "Clear",
+          "cut_strip": "Cut strip",
+          "glare": "Glare",
+          "bangla": "Bangla print",
+          "handwritten": "Handwritten"
+        }
+      },
+      "rxCredit": "Handwritten prescription photos from <a>Badhon D.R. et al., “Image-to-Text Bilingual Dataset from Medical Prescriptions”, Mendeley Data V2, 2026, doi:10.17632/tg2hm7n2bs.2</a>, CC BY 4.0; identifying details blacked out."
+    }
+  },
+  "models": {
+    "title": "AI models",
+    "intro": "OushodhSathi tries these models in order. If one is busy, out of credits or withdrawn, the next one answers automatically — you never have to switch by hand.",
+    "safety": "Whichever model answers, it only reads photos, finds brands and words explanations. Safety findings always come from fixed rules and a clinician.",
+    "task": {
+      "vision": {
+        "title": "Reading photos",
+        "desc": "Turns photos of strips, boxes and prescriptions into a medicine list."
+      },
+      "text": {
+        "title": "Looking up unknown brands",
+        "desc": "Reads Bangladeshi medicine-site results to find a brand’s generic. Results are always marked unverified."
+      },
+      "explain_bn": {
+        "title": "Bangla explanations",
+        "desc": "Written only after a clinician confirms a finding. Your own computer (Ollama) is tried first when it is running."
+      },
+      "sathi": {
+        "title": "Sathi, the app helper",
+        "desc": "Rewords answers from the app guide. Never answers medical questions; the local model goes first."
+      }
+    },
+    "first": "Tried first",
+    "backup": "Backup {n}",
+    "lastUsed": "Last answered: {model}",
+    "lastCached": "(from cache)",
+    "never": "Not used yet since the server started.",
+    "choose": "Preferred model",
+    "auto": "Automatic — best free model first",
+    "yourChoice": "Your choice",
+    "saved": "Saved. The other models stay as backups.",
+    "failed": "Could not save. Try again.",
+    "none": "No model is set up for this task. Add an API key in backend/.env.",
+    "templates": "If no model answers, fixed, pre-checked Bangla templates are used.",
+    "fixedNote": "The order for explanations is fixed: on your computer first, then the cloud.",
+    "checking": "Checking which free models answer… the first time can take a few seconds.",
+    "local": "on this computer",
+    "chooseReviewerOnly": "Choosing a model changes it for every family, so only a signed-in pharmacist or doctor can do it."
+  },
+  "demo": {
+    "keys": "→ next · ← back",
+    "next": "Next",
+    "back": "Back",
+    "progress": "Progress",
+    "step": "Step {n}: {name}"
+  },
+  "review": {
+    "backToSite": "Back to site",
+    "home": "OushodhSathi home",
+    "login": {
+      "title": "Clinical review",
+      "body": "Pharmacists and doctors confirm or dismiss every finding before a family sees it.",
+      "name": "Your name (recorded with every decision)",
+      "namePh": "e.g. Pharm. S. Akter",
+      "token": "Reviewer token",
+      "badToken": "That reviewer token is not right.",
+      "offline": "Can’t reach the review server.",
+      "checking": "Checking…",
+      "open": "Open the queue",
+      "demo": "Demo server: the reviewer token is <code>demo-reviewer</code>. Set REVIEWER_TOKEN in backend/.env for real use.",
+      "badInvite": "That invite link is not valid any more. Ask the team for a new one.",
+      "nameNeeded": "Add your name: it is recorded with every decision.",
+      "inviteHint": "Pharmacists and doctors sign in with their personal invite link from the team. Lost it? Ask for a new one."
+    },
+    "dash": {
+      "title": "Review queue",
+      "counts": "Pending counts",
+      "pending": "Pending",
+      "red": "Red",
+      "amber": "Amber",
+      "forDoctors": "For doctors",
+      "forPharmacists": "For pharmacists",
+      "signedIn": "Signed in as <b>{name}</b>",
+      "signOut": "Sign out",
+      "models": "AI models",
+      "queueLabel": "Findings waiting for review",
+      "severity": "Severity",
+      "route": "Route",
+      "all": "All",
+      "everyone": "Everyone",
+      "doctor": "Doctor",
+      "pharmacist": "Pharmacist",
+      "queue": "Queue",
+      "loadError": "Could not load the queue.",
+      "clearTitle": "Queue clear",
+      "clearBody": "No findings are waiting with these filters.",
+      "kMove": "move",
+      "kConfirm": "confirm",
+      "kDismiss": "dismiss",
+      "kNote": "note",
+      "evidence": "Evidence",
+      "patient": "Patient",
+      "note": "Note",
+      "noteHint": "— shown to the family with a confirmed finding; required to dismiss",
+      "notePh": "Plain words. Do not write doses or tell the family to stop or change a medicine.",
+      "noteError": "Add a short note to dismiss this finding.",
+      "confirm": "Confirm",
+      "dismiss": "Dismiss",
+      "ctrlEnter": "confirms from the note",
+      "select": "Select a finding.",
+      "toastConfirmed": "Confirmed",
+      "toastDismissed": "Dismissed",
+      "undo": "Undo (U)",
+      "panels": "Panels",
+      "mode": "What to review",
+      "findings": "Findings",
+      "questionsTab": "Questions",
+      "packTitle": "Pack and source (for the record, not shown to the family)",
+      "pack": {
+        "pack_unusual": "Pack looked unusual",
+        "unlicensed_seller": "Bought from an unlicensed seller"
+      }
+    },
+    "ev": {
+      "badge": "{sev} · for the {route}",
+      "meta": "waiting {time} · routed to the {route}",
+      "both": "Both are {generic}",
+      "all": "All are {generic}",
+      "interaction": "{level} interaction",
+      "major": "major",
+      "moderate": "moderate",
+      "ruleFired": "Rule that fired",
+      "dataSource": "Data source",
+      "webMatch": "Web match",
+      "unverified": "unverified",
+      "brandMatching": "Brand matching",
+      "thBrand": "Brand",
+      "thGeneric": "Generic · class",
+      "thMatch": "Match",
+      "thReadBy": "Read by",
+      "clinicalNote": "Rule evidence is recorded in English."
+    },
+    "routes": {
+      "doctor": "doctor",
+      "pharmacist": "pharmacist"
+    },
+    "panel": {
+      "years": "{age} years",
+      "confirmedMeds": "Confirmed medicines ({n})",
+      "prescribers": "Prescribers",
+      "audit": "Decisions (audit trail)",
+      "noDecisions": "No decisions yet.",
+      "unknown": "unknown",
+      "status": {
+        "confirmed": "confirmed",
+        "dismissed": "dismissed",
+        "undone": "undone"
+      }
+    },
+    "row": {
+      "waiting": "Time waiting",
+      "age": "{age}y",
+      "risk": "Risk {score}"
+    },
+    "rules": {
+      "DUPLICATE_GENERIC": "Same generic, two brands",
+      "THERAPEUTIC_DUPLICATION": "Two drugs, same class",
+      "INTERACTION": "Drug interaction",
+      "BEERS_65": "Beers list, age 65+",
+      "EXPIRED": "Expired or expiring strip",
+      "ANTICHOLINERGIC_BURDEN": "Anticholinergic burden (ACB ≥ 3)",
+      "LOOK_ALIKE_NAMES": "Look-alike / sound-alike names",
+      "TRIPLE_WHAMMY": "Triple whammy (ACEi/ARB + diuretic + NSAID)",
+      "KIDNEY_DOSE": "Kidney dose (eGFR below threshold)",
+      "KIDNEY_TEST_DUE": "Kidney test due (metformin, no eGFR in 12 months)",
+      "ANTIBIOTIC_NO_PRESCRIPTION": "Antibiotic (WHO AWaRe Watch/Reserve) without prescription",
+      "STOPP_CRITERION": "STOPP v3 criterion (verified by our pharmacist)"
+    },
+    "questions": {
+      "title": "Questions from families",
+      "intro": "Sathi passes every medical question to you. Reply in plain words; the family sees it on their questions page. Target: within 1–2 days.",
+      "filter": "Show",
+      "open": "Waiting",
+      "all": "All",
+      "none": "No questions yet.",
+      "noneOpen": "No questions waiting. Well done.",
+      "demo": "Demo",
+      "waiting": "Waiting {time}",
+      "overdue": "over 2 days",
+      "repliedBy": "Replied by {name}, {date}",
+      "replyLabel": "Your reply",
+      "replyPh": "Write as you would speak to the family.",
+      "humanOnly": "Written by you. Sathi never writes replies.",
+      "send": "Send reply",
+      "failed": "The reply was not sent. Please try again."
+    },
+    "summary": {
+      "title": "AI summary — check the evidence",
+      "none": "not available",
+      "questions": "Questions to check",
+      "caveat": "Facts only, generated by AI; every name was checked against the record. You decide.",
+      "dropped": "No summary for this patient. Use the evidence below.",
+      "loading": "preparing…",
+      "facts": "Graph facts cited"
+    },
+    "clinical": {
+      "allergies": "Allergies",
+      "noAllergies": "None entered by the family",
+      "confirmedBy": "Confirmed by {name}",
+      "confirmAllergies": "Confirm allergies",
+      "medicines": "Confirmed medicines ({n})",
+      "unknown": "not recognised",
+      "approved": "times approved",
+      "notApproved": "times not approved",
+      "approveTimes": "Approve times ({n})",
+      "timesApproved": "All times approved",
+      "purposeLabel": "What {brand} is for",
+      "purposePh": "What it is for (Bangla)",
+      "save": "Save",
+      "markStopped": "Mark as stopped",
+      "stoppedBy": "Stopped by {name}"
+    },
+    "ramadan": {
+      "title": "Ramadan plans to review ({n})",
+      "intro": "The family asked for a fasting plan. Choose sehri and/or iftar for each medicine and add a note. Nothing changes for the family until you approve.",
+      "asked": "asked {time} ago",
+      "medicine": "Medicine",
+      "now": "Now",
+      "sehri": "Sehri",
+      "iftar": "Iftar",
+      "slotFor": "{slot} for {brand}",
+      "note": "Your note to the family",
+      "notePh": "For example: what to watch for, and when to check sugar.",
+      "unplaced": "{n, plural, one {# medicine has} other {# medicines have}} no slot: the family will see it as \"not in the Ramadan plan\".",
+      "approve": "Approve the Ramadan plan",
+      "failed": "The plan was not saved. Please try again."
+    },
+    "risk": {
+      "open_red": "Red findings waiting: {value}",
+      "open_amber": "Amber findings waiting: {value}",
+      "age": "Age {value}",
+      "medicines": "{value} medicines",
+      "prescribers": "{value} prescribers",
+      "acb": "Anticholinergic score {value}",
+      "adherence_low": "Adherence {value} over 14 days (from family ticks)",
+      "followup_suggested": "Follow-up suggested (missed-dose model)",
+      "calls_missed": "3 of the last 5 check-in calls were not answered"
+    },
+    "bp": {
+      "title": "Home blood pressure, last 4 weeks",
+      "none": "No readings yet.",
+      "few": "{n} readings: too few for a trend.",
+      "falling": "Systolic falling about {v} per week (95% CI {lo} to {hi}).",
+      "rising": "Systolic rising about {v} per week (95% CI {lo} to {hi}).",
+      "flat": "No clear change in systolic ({v} per week, 95% CI {lo} to {hi}).",
+      "above": "{k} of {n} readings at or above {s}/{d}. Average {ms}/{md}.",
+      "caveat": "Straight-line fit, arithmetic only. Home readings vary; check the readings themselves."
+    },
+    "kidney": {
+      "title": "Kidney function",
+      "none": "No creatinine result yet.",
+      "egfr": "eGFR {egfr} mL/min/1.73 m² ({stage}) from creatinine {cr} mg/dL.",
+      "noEgfr": "Creatinine {cr} mg/dL. eGFR needs the patient's sex (Settings).",
+      "taken": "Test of {date}.",
+      "needsSex": "Sex not recorded: eGFR cannot be calculated.",
+      "creatinine": "Creatinine",
+      "unit": "Unit",
+      "date": "Test date",
+      "save": "Add result",
+      "invalid": "Check the value and unit (0.2 to 20 mg/dL).",
+      "error": "Could not save. Try again.",
+      "caveat": "CKD-EPI 2021 (race-free), arithmetic only. Kidney findings appear in the queue as pending."
+    },
+    "adherence": {
+      "title": "Taken / not taken, last {days} days",
+      "none": "No ticks recorded yet.",
+      "line": "{taken} of {recorded} recorded doses taken ({p}%, 95% CI {lo}–{hi}%)",
+      "noTicks": "no ticks yet",
+      "coverage": "{recorded} of {expected} expected doses recorded",
+      "caveat": "Self-reported by the family; untapped doses are missing data, not missed doses. Families never see these percentages."
+    },
+    "start": {
+      "title": "Possible omission — for the doctor (START v3)",
+      "caveat": "From criteria our pharmacist verified. Never shown to the family: only the doctor decides whether to start a medicine."
+    },
+    "why": {
+      "title": "Why? (graph path)",
+      "loading": "tracing…",
+      "empty": "No graph path for this finding.",
+      "caveat": "From the medicine knowledge graph built from the same reference tables. It explains the link; the rules engine made the finding. Hover a step for its source."
+    }
+  },
+  "start": {
+    "title": "Add a family member",
+    "intro": "Make a private medicine list for the person whose medicines you look after. It takes a minute.",
+    "nameBn": "Name in Bangla",
+    "nameBnPlaceholder": "e.g. রহিমা বেগম",
+    "nameEn": "Name in English",
+    "nameEnPlaceholder": "e.g. Rahima Begum",
+    "nameHint": "One of the two is enough.",
+    "age": "Age",
+    "district": "District (optional)",
+    "districtPlaceholder": "e.g. Cumilla",
+    "conditions": "Long-term conditions (optional)",
+    "create": "Create the list",
+    "creating": "Creating…",
+    "privateTitle": "Private to your family",
+    "privateBody": "This list opens only on this phone and through its private link. The name is never sent to an AI model.",
+    "privateShare": "Afterwards, use \"Share with family\" on the home screen to send the link to brothers, sisters or a carer.",
+    "email": "Your email (optional)",
+    "emailPlaceholder": "e.g. nusrat@example.com",
+    "emailInvalid": "This email address doesn't look right.",
+    "emailOptIn": "Email me when the pharmacist has checked the list, and a short weekly report.",
+    "consent": "I have read the <privacy>privacy notice</privacy> and <terms>terms</terms>, and I look after this person's medicines with their agreement.",
+    "saved": {
+      "done": "List created",
+      "title": "Save your family link",
+      "body": "This private link is the only way to open the list on another phone. Keep it somewhere safe and share it only with family.",
+      "linkLabel": "Your private family link",
+      "copy": "Copy the link",
+      "copied": "Copied",
+      "whatsapp": "Send to myself on WhatsApp",
+      "whatsappText": "Our family medicine list on OushodhSathi (private, keep safe):",
+      "warning": "Anyone with this link can open the list. If it reaches the wrong person, make a new link in Settings.",
+      "continue": "Go to the list"
+    }
+  },
+  "sathi": {
+    "name": "Sathi",
+    "role": "Helps with the app. Medicine questions go to the pharmacist.",
+    "open": "Open Sathi, the app helper",
+    "close": "Close Sathi",
+    "nextStep": "Next step",
+    "urgent": "Urgent",
+    "greeting": "I'm Sathi. I can help you use the app. I'll send any question about medicines to the pharmacist.",
+    "suggestions": "Suggested questions",
+    "thinking": "Sathi is looking in the app guide…",
+    "error": "I can't answer right now. Please try again in a moment.",
+    "fromGuide": "From the app guide",
+    "inputLabel": "Your question",
+    "placeholder": "Type or speak your question",
+    "mic": "Speak your question",
+    "micStop": "Stop listening",
+    "micUnsupported": "This browser can't turn speech into text. Please type instead.",
+    "micBlocked": "The microphone is blocked. Allow it in the browser settings, or type instead.",
+    "send": "Send",
+    "listen": "Listen",
+    "stopListening": "Stop",
+    "draftLabel": "Your question for the pharmacist (you can change it)",
+    "askPharmacist": "Ask the pharmacist",
+    "sent": "Sent. The pharmacist usually replies within a day or two.",
+    "seeQuestions": "See your questions",
+    "chips": {
+      "scan": [
+        "How do I scan medicines?",
+        "How do I take a good photo?",
+        "What if the strip is cut?",
+        "Can I scan a prescription?",
+        "Do you keep my photos?",
+        "What can Sathi do?"
+      ],
+      "confirm": [
+        "How do I fix a wrong name?",
+        "What if the photo is blurry?",
+        "Who checks my list?",
+        "What does \"Please check\" mean?",
+        "How do I add a medicine by hand?",
+        "How do I set the times?"
+      ],
+      "review": [
+        "How long does checking take?",
+        "Who checks my list?",
+        "Why don't results show straight away?",
+        "What does \"confirmed\" mean?",
+        "How do I print the passport?",
+        "What can Sathi do?"
+      ],
+      "results": [
+        "What do red and amber mean?",
+        "How do I print the passport?",
+        "How do I send the passport on WhatsApp?",
+        "What should I show the doctor?",
+        "How do I show the list to my brother?",
+        "How do I add a blood pressure reading?"
+      ]
+    },
+    "micHold": "Hold to speak",
+    "micRelease": "Release to stop",
+    "voiceFallback": "Voice could not be turned into text here. Press the mic again to use your phone's own speech recognition, or type.",
+    "voiceNoticeTitle": "About voice",
+    "voiceNotice": "To turn your words into text, your voice goes to NVIDIA's server. We do not keep the recording. Read and correct the text before you send it.",
+    "voiceNoticeOk": "OK, I understand",
+    "greet1": "Hi!",
+    "greet2": "Do you need any help?",
+    "greet3": "I can help you.",
+    "greetDismiss": "Close this message",
+    "startToAsk": "To send this to a pharmacist, first start your family's medicine list. It takes a minute.",
+    "startList": "Start your family's list"
+  },
+  "questions": {
+    "title": "Questions to the pharmacist",
+    "intro": "A pharmacist or doctor reads your question and replies, usually within a day or two. Replies are written by a person, never by AI.",
+    "askLabel": "Your question",
+    "placeholder": "For example: Do Napa and Ace need to be taken together?",
+    "privacy": "Only the reviewing pharmacist or doctor sees this.",
+    "send": "Send to the pharmacist",
+    "sending": "Sending…",
+    "sent": "Sent. You'll see the reply here.",
+    "listTitle": "Your questions",
+    "none": "No questions yet.",
+    "askedOn": "Asked {date}",
+    "replyFrom": "Reply from {name}",
+    "waiting": "Waiting for a reply"
+  },
+  "emergency": {
+    "title": "Emergency medical information",
+    "inactive": "This emergency link is not active. The family may have switched it off or made a new one.",
+    "allergies": "Allergies",
+    "noAllergies": "No allergies recorded",
+    "allergiesUnconfirmed": "Entered by the family; not yet confirmed by a pharmacist.",
+    "call": "Call {name}",
+    "contact": "the emergency contact",
+    "medicines": "{count, plural, one {# medicine} other {# medicines}} currently taken",
+    "footer": "Read-only page from OushodhSathi. The medicine list was checked by a pharmacist or doctor. The family can switch this page off at any time."
+  },
+  "today": {
+    "title": "Today's medicines",
+    "intro": "The times the pharmacist checked. Tap Listen to hear them.",
+    "print": "Print for the fridge",
+    "listen": "Listen",
+    "stop": "Stop",
+    "nothing": "Nothing at this time",
+    "tablets": "{count, plural, one {# tablet} other {# tablets}}",
+    "waiting": "{count, plural, one {# medicine's times are} other {# medicines' times are}} waiting for the pharmacist to check. They will appear here after that.",
+    "fromPlan": "Only times approved by a pharmacist or doctor are shown. Change nothing without asking them.",
+    "sehri": "Sehri",
+    "iftar": "Iftar",
+    "ramadanOn": "Ramadan plan approved by the pharmacist or doctor",
+    "clinicianNote": "Note from {name}:",
+    "notInPlan": "Not in the Ramadan plan — ask the pharmacist about these",
+    "ramadanEnd": "Ramadan is over: back to the usual times",
+    "ramadanTitle": "Fasting in Ramadan?",
+    "ramadanBody": "Ask the pharmacist or doctor to plan the medicines around sehri and iftar. Nothing changes here until they approve a plan.",
+    "ramadanAsk": "Ask for a Ramadan plan",
+    "ramadanWaiting": "Request sent. Today's medicines stay as they are until a pharmacist or doctor approves a Ramadan plan.",
+    "tick": {
+      "label": "Was this dose taken?",
+      "taken": "Taken",
+      "missed": "Not taken",
+      "missedNote": "Noted. If you are unsure what to do about a dose, ask the pharmacist.",
+      "ask": "Ask the pharmacist",
+      "error": "Could not save the tick. Check the connection and try again."
+    }
+  },
+  "visit": {
+    "title": "Before the doctor visit",
+    "since": "changes since {date}",
+    "firstVisit": "first visit with OushodhSathi",
+    "print": "Print or save",
+    "medicines": "{count, plural, one {# medicine now} other {# medicines now}}",
+    "changes": "What changed since the last visit",
+    "noChanges": "Nothing changed since the last visit.",
+    "changesFirst": "After this visit, changes will be listed here.",
+    "added": "added",
+    "stopped": "stopped",
+    "findings": "Findings the pharmacist confirmed",
+    "noFindings": "No confirmed findings.",
+    "bp": "Blood pressure, last 4 weeks",
+    "noBp": "No readings in the last 4 weeks.",
+    "questions": "Our questions for the doctor",
+    "questionsHint": "Write or say what you want to ask. Sathi can help you put it into words, but never answers it.",
+    "addQuestion": "Add a question",
+    "add": "Add",
+    "speak": "Say the question",
+    "removeQuestion": "Remove this question",
+    "pharmacistAnswers": "Already answered by the pharmacist",
+    "afterTitle": "After the visit",
+    "afterBody": "If the doctor gave a new prescription, scan it. The pharmacist checks the new list the same way.",
+    "afterCta": "Visit done: scan the new prescription",
+    "generated": "Prepared {date}",
+    "mic": {
+      "micUnsupported": "This browser can't turn speech into text. Please type instead.",
+      "micBlocked": "The microphone is blocked. Allow it in the browser settings, or type instead."
+    }
+  },
+  "cleanup": {
+    "title": "Medicines to set aside",
+    "intro": "So nobody takes them by mistake: strips that have expired, and medicines the pharmacist or doctor stopped.",
+    "tip1": "Keep them in a separate bag, away from the medicines in use.",
+    "tip2": "Ask how to throw them away safely:",
+    "ask": "ask the pharmacist",
+    "toDo": "{count, plural, =0 {Nothing to set aside} one {# strip to set aside} other {# strips to set aside}}",
+    "none": "Nothing to set aside right now.",
+    "done": "I have set it aside",
+    "putAway": "Already set aside ({count})",
+    "undo": "Put back",
+    "expired": "Expired {date}",
+    "stopped": "Stopped by {name}"
+  },
+  "savings": {
+    "title": "Same medicine, lower price",
+    "none": "No lower-price brand of exactly the same medicine, strength and form was found.",
+    "perYear": "a year ({month} a month), if the pharmacist agrees",
+    "perTablet": "{now} → {other} a tablet",
+    "saves": "{month} a month · {year} a year",
+    "ask": "Ask the pharmacist",
+    "question": "Can we switch to the lower-MRP brand of {generic} ({alt})? We now take {brand}.",
+    "sent": "Sent to the pharmacist.",
+    "seeQuestions": "See your questions",
+    "failed": "Could not send. Please try again.",
+    "priceNote": "Demo reference prices — verify the MRP at the pharmacy. Only the same generic, strength and form are compared."
+  },
+  "activity": {
+    "title": "What happened",
+    "kind": {
+      "scanned": "{count, plural, one {# medicine scanned} other {# medicines scanned}}",
+      "sent_for_review": "{count, plural, one {# medicine sent for checking} other {# medicines sent for checking}}",
+      "finding_confirmed": "{count, plural, one {Pharmacist confirmed # safety finding} other {Pharmacist confirmed # safety findings}}",
+      "schedule_approved": "Schedule approved by the pharmacist",
+      "schedule_updated": "Schedule updated",
+      "bp_logged": "Blood pressure added",
+      "pharmacist_replied": "Pharmacist answered a question",
+      "set_aside": "A strip was set aside",
+      "visit_done": "Doctor visit done",
+      "ramadan_requested": "Ramadan plan requested",
+      "ramadan_approved": "Ramadan plan approved",
+      "ramadan_ended": "Back to the usual schedule"
+    }
+  },
+  "digest": {
+    "title": "Share with the family (WhatsApp / Copy)",
+    "body": "A short Bangla and English summary for the family group: confirmed findings, the approved schedule, possible savings and the read-only emergency link.",
+    "whatsapp": "Send on WhatsApp",
+    "copy": "Copy",
+    "copied": "Copied",
+    "failed": "Could not prepare the summary. Please try again."
+  },
+  "judge": {
+    "label": "Demo & judges",
+    "family": "Family view",
+    "reviewer": "Reviewer queue",
+    "passport": "Passport",
+    "docs": "Docs",
+    "reset": "Reset demo household",
+    "failed": "Reset failed"
+  },
+  "settings": {
+    "title": "Settings and privacy",
+    "demo": "The demo household is invented data and cannot be changed here.",
+    "email": {
+      "title": "Email updates",
+      "body": "We email only when the pharmacist has checked the list, and a short weekly report. No advertising.",
+      "optIn": "Send me these emails",
+      "save": "Save",
+      "saved": "Saved",
+      "error": "Could not save. Check the connection and try again."
+    },
+    "link": {
+      "title": "Private family link",
+      "body": "If the link reached someone it shouldn't, make a new one. The old link stops working at once; this phone keeps working. Send the new link to the family again.",
+      "rotate": "Make a new link",
+      "confirm": "Yes, make a new link",
+      "cancel": "Cancel",
+      "newLink": "New private link",
+      "error": "Could not make a new link. Try again."
+    },
+    "export": {
+      "title": "Download your data",
+      "body": "A copy of everything about this household: the medicine list, confirmed findings, blood pressure and questions.",
+      "download": "Download (JSON)"
+    },
+    "delete": {
+      "title": "Delete this household",
+      "body": "Deletes the medicine list, findings, blood pressure, questions and the private link, for everyone in the family. This cannot be undone.",
+      "type": "To confirm, type <b>{word}</b>",
+      "word": "DELETE",
+      "button": "Delete everything",
+      "error": "Could not delete. Try again."
+    },
+    "sex": {
+      "title": "Sex",
+      "body": "Used only to work out kidney function from a blood test result. You can leave it empty.",
+      "female": "Female",
+      "male": "Male",
+      "saved": "Saved",
+      "error": "Could not save. Try again."
+    }
+  },
+  "admin": {
+    "title": "Team admin",
+    "body": "Personal reviewer logins and lost family links. Only for the OushodhSathi team.",
+    "token": "Admin token",
+    "open": "Open",
+    "signOut": "Sign out",
+    "badToken": "That admin token is not right.",
+    "notConfigured": "ADMIN_TOKEN is not set on this server.",
+    "offline": "Can't reach the server.",
+    "reviewers": "Reviewers",
+    "none": "No reviewers yet.",
+    "name": "Name",
+    "namePh": "e.g. Pharm. S. Akter",
+    "roleLabel": "Role",
+    "role": {
+      "pharmacist": "Pharmacist",
+      "doctor": "Doctor"
+    },
+    "reg": "Registration no.",
+    "regPh": "BMDC or Pharmacy Council",
+    "create": "Create invite",
+    "inviteFor": "Invite link for {name}",
+    "onceWarning": "Shown once. Send it privately; it signs this person in.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "done": "Done",
+    "reissue": "New link",
+    "revoke": "Revoke",
+    "revoked": "revoked",
+    "familyTitle": "Lost family link",
+    "familyBody": "A family changed phone or cleared the browser. Make a new private link for their household number; the old link stops working.",
+    "household": "Household no.",
+    "familyButton": "Make a new family link",
+    "familyNew": "New family link",
+    "error": "Something went wrong. Try again."
+  },
+  "legal": {
+    "back": "Back to home",
+    "updated": "Last updated: November 2026 · version 2026-11",
+    "other": "Also read",
+    "privacy": {
+      "title": "Privacy notice",
+      "intro": "OushodhSathi helps a family check the medicines of an older relative. This notice says, in plain words, what we keep, who can see it and what you can do about it.",
+      "sections": [
+        {
+          "h": "What we keep",
+          "p": [
+            "About the person: a name, age, district and long-term conditions you choose to enter.",
+            "Their medicine list, the findings a pharmacist or doctor confirmed, blood pressure readings, allergies, an emergency contact if you add one, and questions you send to the pharmacist.",
+            "Your email address, only if you give it, and whether you want our emails.",
+            "When you accepted this notice, and a short activity log (for example \"3 medicines scanned\") without names."
+          ]
+        },
+        {
+          "h": "Photos are not kept",
+          "p": [
+            "Photos of strips, boxes and prescriptions are read in memory and then discarded. Nothing is stored on our server. A strip photo can come back once as a small picture that stays only in your browser.",
+            "Before photographing a prescription, please fold or cover the patient's name."
+          ]
+        },
+        {
+          "h": "What AI models see",
+          "p": [
+            "To read the photos and look up unknown brands, we send medicine photos and medicine names to an AI provider. We never send the patient's name or any phone number to an AI model.",
+            "On the pilot, photos only go to providers that do not keep them."
+          ]
+        },
+        {
+          "h": "Voice",
+          "p": [
+            "If you hold the microphone button in Sathi, your recording goes to NVIDIA's speech service (Whisper large-v3) to be turned into text. We do not store or log the recording. The text appears in the box for you to read and correct before anything is sent.",
+            "Speech can contain names. Patient names are removed from the text before any AI model sees a question."
+          ]
+        },
+        {
+          "h": "Daily check-in calls",
+          "p": [
+            "If you turn on the daily call in Settings, we record who agreed and when, the time you chose, and each call's answers (taken, not taken, or 9 for an emergency). Answers are saved as medicine ticks for the pharmacist.",
+            "When a real phone service is switched on, the mobile number is stored encrypted and is shared only with that phone-call provider, never with an AI model. Until then the call runs only as a simulator in your browser and no number is collected.",
+            "No calls between 21:00 and 08:00. You can stop the calls any time in Settings; the number is deleted at once. Calls are included in your data export and removed when you delete the household.",
+            "If you choose the WhatsApp message instead, the number is shared only with WhatsApp (Meta) to deliver one message a day with buttons. Typed replies are not stored or read by anyone or any AI; only emergency words trigger the fixed 999 reply."
+          ]
+        },
+        {
+          "h": "Who can see the household",
+          "p": [
+            "Anyone who has the private family link. Share it only with family; you can make a new link at any time in Settings, and the old one stops working.",
+            "The pharmacists and doctors who review the list, each with a personal login that records every decision they make.",
+            "A small number of OushodhSathi team members, only to help when you ask (for example a lost link)."
+          ]
+        },
+        {
+          "h": "Where it is stored",
+          "p": [
+            "The service runs on Render and the data is kept in a Supabase Postgres database, both in Singapore, the closest region to Bangladesh. Emails, if you want them, are sent through Resend."
+          ]
+        },
+        {
+          "h": "Your choices",
+          "p": [
+            "In Settings you can turn emails on or off, make a new private link, download all the household's data, and delete the household. Deleting removes everything about it and cannot be undone.",
+            "If you no longer have a phone that opens the list, contact us and we will help."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "intro": "These terms apply to the OushodhSathi pilot. Please read them before creating a list.",
+      "sections": [
+        {
+          "h": "What OushodhSathi is",
+          "p": [
+            "A medicine-checking service. Photos are read by AI, a fixed set of rules finds possible problems, and a registered pharmacist or doctor confirms each finding before the family sees it.",
+            "It is a pilot service, not a medical device, and not a replacement for the patient's own doctor."
+          ]
+        },
+        {
+          "h": "What it never does",
+          "p": [
+            "It never tells anyone to stop, start or change a medicine or a dose. Decisions about treatment belong to the patient and their doctor. Talk to the doctor before changing anything.",
+            "It is not an emergency service. In an emergency, call 999."
+          ]
+        },
+        {
+          "h": "What we ask of you",
+          "p": [
+            "Create a list only for someone whose medicines you look after, with their agreement.",
+            "Keep the private family link safe and share it only with family.",
+            "Check the medicine list before sending it for review: you know the shelf best."
+          ]
+        },
+        {
+          "h": "The pilot",
+          "p": [
+            "During the pilot the service is free for families. Features may change, and the pilot may end; if it does, we will tell you in advance so you can download your data.",
+            "We do our best to keep the service running and correct, but findings can be incomplete: a medicine that was not photographed, or a brand we do not know yet, cannot be checked."
+          ]
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "intro": "For a lost family link, a question about your data, or to report a problem with the app.",
+      "email": "Email us",
+      "github": "Report a problem on GitHub",
+      "noEmail": "During the pilot, the team is reachable through the project's GitHub page.",
+      "medical": "We cannot answer medical questions here. Ask your pharmacist in the app (Questions), or contact your doctor. In an emergency, call 999."
+    },
+    "pharmacists": {
+      "title": "For pharmacists and doctors",
+      "intro": "OushodhSathi needs registered pharmacists and doctors to confirm or dismiss what the rules find. Every finding is decided by a person, with their name and registration number on it.",
+      "sections": [
+        {
+          "h": "The work",
+          "p": [
+            "A keyboard-driven queue, red findings first. Each finding shows the strip photos, brands, generics, the rule that fired and its source. Most take under a minute.",
+            "You can add what each medicine is for, approve the times of day, confirm allergies and answer family questions. You never need to tell a family to stop a medicine; that stays between the patient and their doctor."
+          ]
+        },
+        {
+          "h": "How to join the pilot",
+          "p": [
+            "Contact us with your name, whether you are a pharmacist or a doctor, and your Pharmacy Council or BMDC registration number. We send you a personal invite link; you can stop at any time and your login is revoked."
+          ]
+        }
+      ],
+      "cta": "Contact the team"
+    }
+  },
+  "errors": {
+    "notFoundTitle": "This page does not exist",
+    "notFoundBody": "The link may be old or typed wrongly. A family list only opens with its private family link.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "Please try again. If it keeps happening, check the connection or come back in a minute.",
+    "retry": "Try again",
+    "home": "Go to the home page"
+  },
+  "calls": {
+    "title": "Daily check-in call",
+    "intro": "Once a day, at the time you choose, a short recorded Bangla call asks whether the morning, noon and night medicines were taken (press 1 or 2) and whether there is an emergency (press 9). Answers go to your pharmacist. No AI is used in the call.",
+    "off": "The daily call is off.",
+    "turnOn": "Turn it on in Settings",
+    "noTimes": "The pharmacist has not approved medicine times yet, so there is nothing to ask about.",
+    "sim": {
+      "simNote": "Simulator: this plays the call in your browser. No phone rings and no number is used.",
+      "idle": "No call is ringing right now.",
+      "ring": "Ring now (test)",
+      "incoming": "Incoming call: OushodhSathi",
+      "answer": "Answer",
+      "decline": "Decline",
+      "keypad": "Keypad",
+      "ended": "Call ended. Your answers were recorded for the pharmacist.",
+      "endedEmergency": "Call ended. Call 999 or go to the nearest hospital now. Your family contact and the pharmacist were alerted.",
+      "again": "Back",
+      "taken": "taken",
+      "missed": "not taken",
+      "noAudio": "Some recorded audio is not ready yet; the words are shown on screen.",
+      "slot": {
+        "morning": "Morning",
+        "noon": "Noon",
+        "night": "Night"
+      }
+    },
+    "settings": {
+      "title": "Daily check-in call",
+      "body": "A short recorded Bangla call once a day asks about the medicines the pharmacist approved. Press 1 for taken, 2 for not taken, 9 for an emergency.",
+      "noTimes": "This starts once the pharmacist approves the medicine times.",
+      "on": "On, every day at {time}",
+      "try": "Try the call",
+      "stop": "Stop the calls",
+      "time": "Time (between 08:00 and 20:45)",
+      "who": "Who is agreeing?",
+      "whoHint": "e.g. daughter, son, the patient",
+      "phone": "Mobile number for the call",
+      "consentSim": "For now the call runs as a simulator in the browser: no phone rings and no number is collected. Your answers are saved as medicine ticks for the pharmacist. You can stop it any time.",
+      "consentPhone": "We will call this number once a day at the time above (never between 21:00 and 08:00; one more try 15 minutes later if there is no answer). The number is stored encrypted and shared only with the phone-call provider, never with an AI model. Answers are saved as medicine ticks for the pharmacist. You can stop the calls any time, and the number is deleted at once.",
+      "agree": "I have read this and agree to the daily call.",
+      "turnOn": "Turn on the daily call",
+      "saved": "Saved",
+      "channel": "How should we check in?",
+      "channelCall": "Phone call",
+      "channelWhatsapp": "WhatsApp message",
+      "onWhatsapp": "On, a WhatsApp message every day at {time}",
+      "consentWhatsappSim": "For now the WhatsApp message runs as a simulator in the browser: nothing is sent to WhatsApp and no number is collected. Your answers are saved as medicine ticks for the pharmacist. You can stop it any time.",
+      "consentWhatsapp": "We will send one WhatsApp message to this number each day at the time above (never between 21:00 and 08:00), with buttons to tap. The number is stored encrypted and shared only with WhatsApp (Meta) to deliver the messages, never with an AI model. Typed messages are not read by anyone or any AI, except that emergency words get the 999 reply. You can stop it any time, and the number is deleted at once."
+    },
+    "review": {
+      "title": "Check-in calls",
+      "on": "daily at {time}",
+      "off": "off",
+      "rate": "Answered {k} of {n} ({p}%, 95% CI {lo}–{hi}%) in the last 14 days",
+      "none": "No finished calls yet.",
+      "taken": "taken",
+      "missed": "not taken",
+      "slot": {
+        "morning": "morning",
+        "noon": "noon",
+        "night": "night"
+      },
+      "status": {
+        "ringing": "ringing",
+        "in_progress": "in progress",
+        "completed": "answered",
+        "emergency": "answered, pressed 9",
+        "no_answer": "not answered",
+        "failed": "failed",
+        "no_reply": "no reply"
+      }
+    },
+    "wa": {
+      "chatTitle": "OushodhSathi",
+      "simNote": "Simulator: this shows the WhatsApp check-in in your browser. Nothing is sent to WhatsApp.",
+      "buttons": "Reply buttons",
+      "typeHint": "Type a message",
+      "send": "Send",
+      "typed": "(typed message, not stored)",
+      "sendNow": "Send today's message (test)",
+      "none": "No check-in message today yet.",
+      "ended": "Done. Your answers were recorded for the pharmacist.",
+      "endedEmergency": "Call 999 or go to the nearest hospital now. Your family contact and the pharmacist were alerted.",
+      "sentToPhone": "Sent to your WhatsApp: answer it there with the buttons."
+    },
+    "titleWhatsapp": "Daily check-in message",
+    "introWhatsapp": "Once a day, at the time you choose, one WhatsApp message asks whether today's medicines were taken. Tap a button to answer; if something was missed, it asks about each time of day. Answers go to your pharmacist. No AI reads or writes these messages."
+  }
+}
