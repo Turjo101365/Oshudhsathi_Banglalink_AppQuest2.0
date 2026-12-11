@@ -17,6 +17,6 @@ jobs:
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
         run: |
           if [ -z "$ADMIN_TOKEN" ]; then echo "ADMIN_TOKEN secret not set; skipping"; exit 0; fi
-          api=https://oushodhsathi-api.onrender.com
+          api=https://oushodhsathi-applink-api.onrender.com
           curl -fsS -m 90 "$api/health" > /dev/null || sleep 30   # wake the free instance
           curl -fsS -m 120 -X POST -H "X-Admin-Token: $ADMIN_TOKEN" "$api/admin/notify/weekly"

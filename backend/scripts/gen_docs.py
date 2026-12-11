@@ -32,6 +32,7 @@ SECTIONS = [
     ("brands", "Brands and research"), ("research", "Brands and research"), ("e", "Emergency page"),
     ("emergency", "Emergency page"), ("eval", "Evaluation (public numbers)"), ("pilot", "Evaluation (public numbers)"),
     ("models", "AI models"), ("demo", "Demo"), ("fhir", "Exports"), ("reports", "Exports"),
+    ("applink", "Banglalink Applink (USSD, SMS, OTP, Subscription, CaaS)"), ("auth", "Banglalink Applink (USSD, SMS, OTP, Subscription, CaaS)"),
 ]
 
 ACCESS = {
@@ -67,7 +68,10 @@ def api_md() -> str:
     groups: dict[str, list[str]] = {}
     order = list(dict.fromkeys(title for _, title in SECTIONS)) + ["Other"]
     lookup = dict(SECTIONS)
-    for r in app.routes:
+    routes = []
+    for r in app.routes:  # routers mounted with include_router (the Applink layer) are listed route by route
+        routes.extend(r.original_router.routes if hasattr(r, "original_router") else [r])
+    for r in routes:
         if not isinstance(r, APIRoute):
             continue
         seg = r.path.strip("/").split("/")[0]

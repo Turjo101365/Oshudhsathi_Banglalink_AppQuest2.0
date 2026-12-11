@@ -22,7 +22,7 @@ from .models import (
 
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "oushodh.db"
 
-TABLES = ("wa_inbound", "wa_messages", "wa_checkins", "call_attempts", "call_schedules", "dose_events", "kidney_tests", "notifications", "reviewers", "activity", "sathi_events", "questions", "bp_readings", "reviews", "flags", "items", "cache", "patients")
+TABLES = ("applink_reviewer_sessions", "applink_reviewer_phones", "applink_payments", "applink_reminders", "applink_subscriptions", "applink_ussd_sessions", "applink_outbox", "applink_otps", "applink_phones", "wa_inbound", "wa_messages", "wa_checkins", "call_attempts", "call_schedules", "dose_events", "kidney_tests", "notifications", "reviewers", "activity", "sathi_events", "questions", "bp_readings", "reviews", "flags", "items", "cache", "patients")
 
 # {id}: auto-increment key, {ref}: foreign key column, {real}: floating point
 SCHEMA = """
@@ -112,6 +112,47 @@ CREATE TABLE IF NOT EXISTS wa_messages (
 );
 CREATE TABLE IF NOT EXISTS wa_inbound (
   message_id TEXT PRIMARY KEY, received_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applink_phones (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), role TEXT NOT NULL, label TEXT,
+  phone_hash TEXT NOT NULL, phone_enc TEXT NOT NULL, phone_masked TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active', consent_at TEXT, consent_by TEXT,
+  sms_reminders INTEGER NOT NULL DEFAULT 1, sms_detail INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, verified_at TEXT,
+  UNIQUE (patient_id, phone_hash)
+);
+CREATE TABLE IF NOT EXISTS applink_otps (
+  id {id}, reference TEXT NOT NULL UNIQUE, provider TEXT NOT NULL, purpose TEXT NOT NULL,
+  phone_hash TEXT NOT NULL, phone_enc TEXT NOT NULL, patient_id {ref}, payload TEXT NOT NULL DEFAULT '{{}}',
+  code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0, expires_at TEXT NOT NULL, used_at TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applink_outbox (
+  id {id}, api TEXT NOT NULL, kind TEXT NOT NULL, provider TEXT NOT NULL, phone_hash TEXT, phone_masked TEXT,
+  patient_id {ref}, body TEXT, status TEXT NOT NULL, status_code TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applink_ussd_sessions (
+  session_id TEXT PRIMARY KEY, phone_hash TEXT NOT NULL, patient_id {ref}, state TEXT NOT NULL,
+  data TEXT NOT NULL DEFAULT '{{}}', updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applink_subscriptions (
+  phone_hash TEXT PRIMARY KEY, patient_id {ref}, status TEXT NOT NULL, frequency TEXT, provider TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applink_reminders (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), day TEXT NOT NULL, slot TEXT NOT NULL,
+  sent_at TEXT NOT NULL, answer TEXT, answered_at TEXT, UNIQUE (patient_id, day, slot)
+);
+CREATE TABLE IF NOT EXISTS applink_payments (
+  id {id}, patient_id {ref} NOT NULL REFERENCES patients(id), purpose TEXT NOT NULL, amount TEXT NOT NULL,
+  external_trx_id TEXT NOT NULL UNIQUE, reference_no TEXT, internal_trx_id TEXT, provider TEXT NOT NULL,
+  phone_hash TEXT NOT NULL, phone_enc TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applink_reviewer_phones (
+  reviewer_id {ref} PRIMARY KEY, phone_hash TEXT NOT NULL, phone_enc TEXT NOT NULL, phone_masked TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS applink_reviewer_sessions (
+  token_hash TEXT PRIMARY KEY, reviewer_id {ref} NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL
 );
 """
 
@@ -323,6 +364,12 @@ class Store:
         self.reset_household(pid)
         self._many([
             ("DELETE FROM notifications WHERE patient_id = ?", (pid,)),
+            # Applink layer: linked numbers, subscriptions and payment records go with the household
+            ("DELETE FROM applink_payments WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM applink_subscriptions WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM applink_phones WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM applink_otps WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM applink_outbox WHERE patient_id = ?", (pid,)),
             ("DELETE FROM patients WHERE id = ?", (pid,)),
         ])
 
@@ -692,6 +739,8 @@ class Store:
             ("DELETE FROM sathi_events WHERE patient_id = ?", (pid,)),
             ("DELETE FROM activity WHERE patient_id = ?", (pid,)),
             ("DELETE FROM kidney_tests WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM applink_reminders WHERE patient_id = ?", (pid,)),
+            ("DELETE FROM applink_ussd_sessions WHERE patient_id = ?", (pid,)),
             ("UPDATE patients SET last_checked_at = NULL, results_seen_at = NULL, passport_seen_at = NULL, "
              "visit_questions = '[]', last_visit_at = NULL, ramadan_status = NULL, ramadan_requested_at = NULL, "
              "ramadan_note = NULL, ramadan_approved_by = NULL, ramadan_approved_at = NULL WHERE id = ?", (pid,)),

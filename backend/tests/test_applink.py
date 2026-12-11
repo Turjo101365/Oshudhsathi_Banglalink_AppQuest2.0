@@ -1,0 +1,326 @@
+"""The Banglalink Applink layer: USSD, SMS, OTP, Subscription (Family Plan) and CaaS.
+
+Everything runs in the simulator here, except the live-client tests, which mock httpx and check the exact
+Applink request shape. No model is called anywhere in this layer.
+"""
+import re
+from datetime import datetime, timedelta
+
+import pytest
+
+from app.applink import checks, client, config, phonebook, service, texts
+from app.demo_seed import seed_demo
+
+ELDER, CARER = service.DEMO_ELDER, service.DEMO_CAREGIVER
+DEMO_BRANDS = ["Napa", "Ace", "Camlodin", "Amdocal", "Angilock", "Clofenac", "Rivotril", "Tryptin", "Comet"]
+
+
+@pytest.fixture
+def demo(store):
+    return seed_demo(store)["patient_id"]
+
+
+def inbox(c, phone):
+    return c.get("/applink/sim/inbox", params={"phone": phone}).json()
+
+
+def last_code(c, phone):
+    bodies = [m["body"] for m in inbox(c, phone)]
+    return re.findall(r"\b(\d{6})\b", bodies[-1])[0]
+
+
+def ussd(c, phone, sid, msg="", op="mo-cont"):
+    r = c.post("/applink/sim/ussd", json={"phone": phone, "session_id": sid, "operation": op, "message": msg})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+# ---- templates ------------------------------------------------------------------------------------
+
+def test_templates_never_tell_anyone_to_stop_or_skip():
+    every = [texts.menu_main(), texts.reminder("morning"), texts.missed_alert(2), texts.new_finding(), texts.refill(3),
+             texts.expiry(2), texts.weekly(10, 14, 2), texts.emergency_alert(), texts.findings(2, 0), texts.help_text(),
+             texts.buy_duplicate("paracetamol", ["Napa"]), texts.buy_clear("omeprazole"), texts.buy_other_rule("x"),
+             texts.buy_antibiotic("azithromycin")]
+    for t in every:
+        body = t.replace(texts.SAFETY, "").lower()
+        for bad in ("bondho korun", "khaben na", "bad din", "baad din", "kom khan", "beshi khan", "bodlan"):
+            assert bad not in body, t
+
+
+def test_messages_the_service_starts_name_no_medicine():
+    started = [texts.reminder("night"), texts.missed_alert(2), texts.new_finding(), texts.refill(3), texts.expiry(1),
+               texts.weekly(1, 2, 3), texts.emergency_alert()]
+    for t in started:
+        assert not any(b.lower() in t.lower() for b in DEMO_BRANDS), t
+        assert "pressure" not in t.lower() and "diabet" not in t.lower()
+
+
+def test_ussd_screens_fit_plain_ascii():
+    for t in (texts.menu_main(), texts.checkin_ask("morning"), texts.plan_status(False, "BDT 2 a day")):
+        assert t.isascii() and len(t) <= 182
+
+
+# ---- USSD -----------------------------------------------------------------------------------------
+
+def test_ussd_menu_today_and_checkin(client, store, demo):
+    assert "1 Ajker oshudh" in ussd(client, ELDER, "sess-1", op="mo-init")["text"]
+    today = ussd(client, ELDER, "sess-1", "1")
+    assert "Camlodin 5mg" in today["text"] and "1/3" in today["text"] and not today["final"]
+    pages = [today["text"]]
+    while "1 Porer" in pages[-1]:
+        pages.append(ussd(client, ELDER, "sess-1", "1")["text"])
+    assert len(pages) == 3 and all(len(p) <= texts.USSD_MAX and p.isascii() for p in pages)
+    assert "1 Ajker oshudh" in ussd(client, ELDER, "sess-1", "0")["text"]
+    ask = ussd(client, ELDER, "sess-1", "2")
+    assert "kheyechen?" in ask["text"]
+    out = ask
+    while not out["final"]:
+        out = ussd(client, ELDER, "sess-1", "1")
+    assert out["text"].startswith("Dhonnobad")
+    assert any(e["source"] == "ussd" and e["status"] == "taken" for e in store.list_doses(demo, since="2000-01-01"))
+
+
+def test_ussd_before_buying_finds_the_duplicate(client, demo):
+    ussd(client, ELDER, "sess-2", op="mo-init")
+    ussd(client, ELDER, "sess-2", "3")
+    out = ussd(client, ELDER, "sess-2", "ACE")
+    assert out["final"] and "Paracetamol" in out["text"] and "Napa" in out["text"] and texts.SAFETY in out["text"]
+
+
+def test_ussd_unknown_number(client, demo):
+    out = ussd(client, "01911111111", "sess-3", op="mo-init")
+    assert out["final"] and "jukto nei" in out["text"]
+
+
+def test_ussd_emergency_alerts_the_caregiver(client, demo):
+    ussd(client, ELDER, "sess-4", op="mo-init")
+    out = ussd(client, ELDER, "sess-4", "9")
+    assert "999" in out["text"] and out["final"]
+    assert any("Joruri" in m["body"] for m in inbox(client, CARER))
+
+
+# ---- SMS ------------------------------------------------------------------------------------------
+
+def test_sms_before_buying(client, demo):
+    r = client.post("/applink/sim/sms", json={"phone": ELDER, "message": "ACE"}).json()
+    assert r["action"] == "buy_duplicate_generic"
+    assert "Apnar talikay already Napa" in r["reply"]
+    assert inbox(client, ELDER)[-1]["body"] == r["reply"]
+
+
+def test_sms_bp_goes_to_the_passport(client, store, demo):
+    r = client.post("/applink/sim/sms", json={"phone": ELDER, "message": "BP 150 90"}).json()
+    assert r["action"] == "bp" and "150/90" in r["reply"]
+    assert store.list_bp(demo, limit=1)[-1]["systolic"] == 150
+    assert client.post("/applink/sim/sms", json={"phone": ELDER, "message": "BP 50 300"}).json()["reply"] == texts.bp_bad()
+
+
+def test_two_missed_doses_alert_the_caregiver_once(client, store, demo):
+    client.post("/applink/sim/remind", json={"pid": demo, "slot": "morning"})
+    assert "Sokal er oshudher somoy" in inbox(client, ELDER)[-1]["body"]
+    assert client.post("/applink/sim/sms", json={"phone": ELDER, "message": "2"}).json()["action"] == "dose_missed"
+    assert not any("Por por" in m["body"] for m in inbox(client, CARER))
+    client.post("/applink/sim/remind", json={"pid": demo, "slot": "noon"})
+    later = client.post("/applink/sim/later", json={"pid": demo}).json()  # nobody answered the noon reminder
+    assert later["no_reply"] == 1 and later["caregiver_alerted"] is True
+    alerts = [m for m in inbox(client, CARER) if "Por por 2 bar" in m["body"]]
+    assert len(alerts) == 1 and not any(b in alerts[0]["body"] for b in DEMO_BRANDS)
+    assert client.post("/applink/sim/later", json={"pid": demo}).json()["caregiver_alerted"] is False
+
+
+def test_missed_alert_needs_the_family_plan(client, store, demo):
+    client.post("/applink/sim/sms", json={"phone": CARER, "message": "STOP"})
+    assert not client_plan(store, demo)
+    for slot in ("morning", "noon"):
+        client.post("/applink/sim/remind", json={"pid": demo, "slot": slot})
+        client.post("/applink/sim/sms", json={"phone": ELDER, "message": "2"})
+    assert not any("Por por" in m["body"] for m in inbox(client, CARER))
+
+
+def client_plan(store, pid):
+    return client.plan_active(store, pid)
+
+
+def test_detailed_reminders_need_a_code_from_the_elders_phone(client, store, demo):
+    view = client.get(f"/patients/{demo}/applink").json()
+    elder = next(p for p in view["phones"] if p["role"] == "elder")
+    carer = next(p for p in view["phones"] if p["role"] == "caregiver")
+    assert client.post(f"/patients/{demo}/applink/phones/{carer['id']}/detail", json={"on": True}).status_code == 422
+    start = client.post(f"/patients/{demo}/applink/phones/{elder['id']}/detail", json={"on": True}).json()
+    done = client.post(f"/patients/{demo}/applink/phones/{elder['id']}/detail",
+                       json={"on": True, "reference": start["reference"], "otp": last_code(client, ELDER)}).json()
+    assert done["step"] == "done"
+    client.post("/applink/sim/remind", json={"pid": demo, "slot": "morning"})
+    assert "Camlodin 5mg" in inbox(client, ELDER)[-1]["body"]
+
+
+# ---- confirmed findings -----------------------------------------------------------------------------
+
+def test_pharmacist_confirm_sends_one_private_sms(client, store, demo):
+    pending = [f for f in store.list_flags(demo) if f.status == "pending_review"]
+    for f in pending[:2]:
+        r = client.post(f"/flags/{f.id}/review", headers={"X-Reviewer-Token": "test-token"},
+                        json={"status": "confirmed", "reviewer": "Test"})
+        assert r.status_code == 200
+    msgs = [m for m in inbox(client, CARER) if "Notun sotorkota" in m["body"]]
+    assert len(msgs) == 1 and not any(b in msgs[0]["body"] for b in DEMO_BRANDS)
+
+
+# ---- OTP: login, linking, consent ---------------------------------------------------------------------
+
+def test_otp_login_recovers_the_household(client, store, demo):
+    ref = client.post("/auth/otp/request", json={"phone": "01900000099"}).json()["reference"]
+    assert client.post("/auth/otp/verify", json={"reference": ref, "otp": "000000"}).status_code == 422
+    r = client.post("/auth/otp/verify", json={"reference": ref, "otp": last_code(client, CARER)}).json()
+    assert r["households"][0]["patient_id"] == demo
+    assert r["households"][0]["family_key"] == store.family_key(demo)
+    # a code works once
+    assert client.post("/auth/otp/verify", json={"reference": ref, "otp": last_code(client, CARER)}).status_code == 422
+
+
+def test_otp_login_does_not_reveal_unknown_numbers(client, demo):
+    r = client.post("/auth/otp/request", json={"phone": "01712345678"})
+    assert r.status_code == 200 and set(r.json()) >= {"reference", "phone"}
+    assert client.post("/auth/otp/verify", json={"reference": r.json()["reference"], "otp": "123456"}).status_code == 422
+
+
+def _new_household(client):
+    r = client.post("/patients", json={"name": "Test Elder", "age": 70, "consent": True}).json()
+    return r["id"], {"X-Family-Key": r["family_key"]}
+
+
+def test_caregiver_link_needs_the_elders_consent(client, store):
+    pid, h = _new_household(client)
+    s = client.post(f"/patients/{pid}/applink/phones/start", headers=h,
+                    json={"phone": "01811000001", "role": "elder", "label": "Abba", "consent": True}).json()
+    code = client_codes(store, "+8801811000001")
+    assert client.post(f"/patients/{pid}/applink/phones/verify", headers=h,
+                       json={"reference": s["reference"], "otp": code}).json()["step"] == "done"
+    s = client.post(f"/patients/{pid}/applink/phones/start", headers=h,
+                    json={"phone": "01811000002", "role": "caregiver", "label": "Son", "consent": True}).json()
+    step = client.post(f"/patients/{pid}/applink/phones/verify", headers=h,
+                       json={"reference": s["reference"], "otp": client_codes(store, "+8801811000002")[-6:]}).json()
+    assert step["step"] == "elder_consent"
+    view = client.get(f"/patients/{pid}/applink", headers=h).json()
+    assert [p["status"] for p in view["phones"] if p["role"] == "caregiver"] == ["pending_consent"]
+    done = client.post(f"/patients/{pid}/applink/phones/verify", headers=h,
+                       json={"reference": step["reference"], "otp": client_codes(store, "+8801811000001")[-6:]}).json()
+    assert done["step"] == "done"
+    assert [p["status"] for p in done["phones"] if p["role"] == "caregiver"] == ["active"]
+    assert all("•" in p["phone"] for p in done["phones"])  # the family app only sees masked numbers
+
+
+def client_codes(store, phone):
+    """The newest one-time code the simulator 'sent' to this number."""
+    body = client.outbox(store, phone=phone)[-1]["body"]
+    return re.findall(r"\d{6}", body)[-1]
+
+
+def test_simulator_cannot_drive_a_real_households_phone(client, store):
+    pid, h = _new_household(client)
+    phonebook.link(store, pid, "+8801811000009", "elder", None, "test")
+    r = client.post("/applink/sim/sms", json={"phone": "01811000009", "message": "1"})
+    assert r.status_code == 404
+    assert client.post("/applink/sim/sms", headers=h, json={"phone": "01811000009", "message": "1"}).status_code == 200
+
+
+# ---- Family Plan and CaaS --------------------------------------------------------------------------------
+
+def test_family_plan_and_paid_review(client, store, demo):
+    view = client.get(f"/patients/{demo}/applink").json()
+    assert view["plan_active"] and view["mode"] == "simulator"
+    carer = next(p for p in view["phones"] if p["role"] == "caregiver")
+    off = client.post(f"/patients/{demo}/applink/plan", json={"phone_id": carer["id"], "on": False}).json()
+    assert off["plan_active"] is False
+    pay = client.post(f"/patients/{demo}/applink/payments", json={"purpose": "review", "phone_id": carer["id"]}).json()
+    assert pay["status"] == "otp_sent" and pay["amount"] == "30.00"
+    assert client.post(f"/patients/{demo}/applink/payments/{pay['id']}/verify", json={"otp": "000000"}).status_code == 422
+    paid = client.post(f"/patients/{demo}/applink/payments/{pay['id']}/verify", json={"otp": last_code(client, CARER)}).json()
+    assert paid["status"] == "paid"
+
+
+# ---- the schedule --------------------------------------------------------------------------------------
+
+def test_run_due_sends_each_reminder_once(store, demo):
+    at = datetime.combine(datetime.now(checks.DHAKA).date(), checks.slot_time("morning"), checks.DHAKA) + timedelta(minutes=5)
+    first = service.run_due(store, at)
+    assert first["reminders"] == 1
+    assert service.run_due(store, at)["reminders"] == 0
+
+
+def test_run_due_endpoint_needs_a_token(client, demo, monkeypatch):
+    assert client.post("/applink/run-due").status_code == 401
+    monkeypatch.setenv("APPLINK_CRON_TOKEN", "cron-secret")
+    assert client.post("/applink/run-due", headers={"X-Cron-Token": "cron-secret"}).status_code == 200
+
+
+# ---- pharmacist 2-step login ----------------------------------------------------------------------
+
+def test_reviewer_otp(client, store, monkeypatch):
+    monkeypatch.setenv("REVIEWER_OTP", "1")
+    acct, token = store.create_reviewer("Ph. Test", "pharmacist", "P-1")
+    assert client.get("/reviewer/me", headers={"X-Reviewer-Token": token}).status_code == 200  # no phone yet
+    client.put(f"/admin/reviewers/{acct.id}/phone", headers={"X-Admin-Token": "test-admin"}, json={"phone": "01811000077"})
+    assert client.get("/reviewer/me", headers={"X-Reviewer-Token": token}).status_code == 401
+    start = client.post("/reviewer/otp/request", headers={"X-Reviewer-Token": token}).json()
+    assert start["required"]
+    r = client.post("/reviewer/otp/verify", headers={"X-Reviewer-Token": token},
+                    json={"reference": start["reference"], "otp": client_codes(store, "+8801811000077")})
+    session = r.json()["session_token"]
+    assert client.get("/reviewer/me", headers={"X-Reviewer-Token": session}).json()["name"] == "Ph. Test"
+
+
+# ---- live client: the exact Applink request shape ------------------------------------------------------
+
+class _Resp:
+    def __init__(self, data):
+        self._d = data
+
+    def json(self):
+        return self._d
+
+
+def test_live_sms_and_otp_request_shape(store, monkeypatch):
+    monkeypatch.setenv("APPLINK_APP_ID", "APP_000001")
+    monkeypatch.setenv("APPLINK_PASSWORD", "secret")
+    calls = []
+
+    def fake_post(url, json, timeout, headers):
+        calls.append((url, json))
+        if url.endswith("/otp/request"):
+            return _Resp({"statusCode": "S1000", "referenceNo": "R123"})
+        if url.endswith("/otp/verify"):
+            return _Resp({"statusCode": "S1000", "subscriptionStatus": "REGISTERED"})
+        return _Resp({"statusCode": "S1000", "requestId": "1"})
+
+    monkeypatch.setattr(client.httpx, "post", fake_post)
+    assert config.live()
+    client.send_sms(store, "+8801811000001", "hello", "test")
+    url, body = calls[-1]
+    assert url == "https://api.applink.com.bd/sms/send"
+    assert body["applicationId"] == "APP_000001" and body["password"] == "secret"
+    assert body["destinationAddresses"] == ["tel:8801811000001"] and body["version"] == "1.0"
+    otp = client.otp_request(store, "+8801811000001", "login")
+    assert calls[-1][1]["subscriberId"] == "tel:8801811000001"
+    client.otp_verify(store, otp["reference"], "123456")
+    assert calls[-1][1] == {"applicationId": "APP_000001", "password": "secret", "referenceNo": "R123", "otp": "123456"}
+    assert client.outbox(store)[-1]["body"] is None  # live bodies are not kept
+
+
+def test_webhook_checks_the_application_id(client, demo, monkeypatch):
+    monkeypatch.setenv("APPLINK_APP_ID", "APP_000001")
+    monkeypatch.setenv("APPLINK_MODE", "simulator")
+    bad = client.post("/applink/sms/receive", json={"applicationId": "OTHER", "sourceAddress": "tel:8801900000068", "message": "1"})
+    assert bad.status_code == 403
+    ok = client.post("/applink/ussd/receive", json={"applicationId": "APP_000001", "sourceAddress": "tel:8801900000068",
+                                                    "sessionId": "abc123", "ussdOperation": "mo-init", "message": "*213*68#"})
+    assert ok.json()["statusCode"] == "S1000"
+
+
+def test_demo_household_is_never_sent_live(store, demo, monkeypatch):
+    monkeypatch.setenv("APPLINK_APP_ID", "APP_000001")
+    monkeypatch.setenv("APPLINK_PASSWORD", "secret")
+    monkeypatch.setattr(client.httpx, "post", lambda *a, **k: pytest.fail("demo must not call Applink"))
+    service.sms(store, ELDER, "ACE")
+    assert client.outbox(store, phone=ELDER)[-1]["provider"] == "simulator"

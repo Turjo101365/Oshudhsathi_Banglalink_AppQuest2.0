@@ -18,6 +18,7 @@ import type { AuditEntry, Flag, ReviewerAccount, ReviewQueue } from "@/lib/types
 import { REVIEWER_SESSION, takeInviteFromUrl, type ReviewerSession } from "@/lib/reviewer";
 import { useApi } from "@/lib/useApi";
 import { JudgeBar } from "@/components/JudgeBar";
+import { OtpField } from "@/components/applink/OtpField";
 import { BPTrendNote } from "@/components/review/BPTrendNote";
 import { KidneyNote } from "@/components/review/KidneyNote";
 import { AdherenceNote } from "@/components/review/AdherenceNote";
@@ -78,6 +79,9 @@ function Login({ onSignIn, inviteError }: { onSignIn: (s: Session) => void; invi
   const [token, setToken] = useState("");
   const [error, setError] = useState<string | undefined>(inviteError ? t("login.badInvite") : undefined);
   const [busy, setBusy] = useState(false);
+  // Applink 2-step login: a personal login with a phone on file gets a one-time code by SMS
+  const [otp, setOtp] = useState<{ reference: string; phone: string; simulated: boolean } | null>(null);
+  const [code, setCode] = useState("");
   const demoServer = health.data?.reviewer_login === "demo token";
   const field = "mt-1.5 block h-11 w-full rounded-md border border-rule-strong bg-paper px-3 text-base text-ink";
 
@@ -102,6 +106,11 @@ function Login({ onSignIn, inviteError }: { onSignIn: (s: Session) => void; invi
           setBusy(true);
           setError(undefined);
           try {
+            if (otp) {
+              const { session_token } = await api.reviewerOtpVerify(token.trim(), otp.reference, code);
+              onSignIn(sessionFor(session_token, await api.me(session_token), name));
+              return;
+            }
             const me = await api.me(token.trim());
             if (me.is_demo && !name.trim()) {
               setError(t("login.nameNeeded"));
@@ -109,7 +118,15 @@ function Login({ onSignIn, inviteError }: { onSignIn: (s: Session) => void; invi
             }
             onSignIn(sessionFor(token.trim(), me, name));
           } catch (err) {
-            setError(err instanceof ApiError && err.status === 401 ? t("login.badToken") : t("login.offline"));
+            if (!otp && err instanceof ApiError && err.status === 401) {
+              const r = await api.reviewerOtpRequest(token.trim()).catch(() => null);
+              if (r && r.required) {
+                setOtp({ reference: r.reference, phone: r.phone, simulated: r.simulated });
+                return;
+              }
+            }
+            setError(err instanceof ApiError && (err.status === 401 || err.status === 422)
+              ? (otp ? err.message : t("login.badToken")) : t("login.offline"));
           } finally {
             setBusy(false);
           }
@@ -125,8 +142,9 @@ function Login({ onSignIn, inviteError }: { onSignIn: (s: Session) => void; invi
           {t("login.token")}
           <input required type="password" value={token} onChange={(e) => setToken(e.target.value)} className={field} autoComplete="current-password" />
         </label>
+        {otp && <OtpField value={code} onChange={setCode} sentTo={otp.phone} simulated={otp.simulated} />}
         {error && <p role="alert" className="rounded-md border border-red-line bg-red-tint px-3 py-2 text-red">{error}</p>}
-        <button type="submit" disabled={busy} className="press inline-flex h-11 items-center justify-center gap-2 rounded-card bg-neel px-5 font-semibold text-on-neel transition-colors hover:bg-neel-hover disabled:opacity-60">
+        <button type="submit" disabled={busy || (!!otp && code.length !== 6)} className="press inline-flex h-11 items-center justify-center gap-2 rounded-card bg-neel px-5 font-semibold text-on-neel transition-colors hover:bg-neel-hover disabled:opacity-60">
           <KeyRound aria-hidden size={18} />
           {busy ? t("login.checking") : t("login.open")}
         </button>

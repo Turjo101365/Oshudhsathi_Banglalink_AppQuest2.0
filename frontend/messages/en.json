@@ -106,7 +106,9 @@
     "cleanup": "Medicines to set aside",
     "cleanupHint": "Expired strips, and ones the pharmacist stopped",
     "settings": "Settings and privacy",
-    "settingsHint": "Email, private link, download or delete"
+    "settingsHint": "Email, private link, download or delete",
+    "phones": "Phones and Family Plan",
+    "phonesHint": "Basic-phone USSD and SMS, reminders, caregiver alerts"
   },
   "scan": {
     "title": "Photograph the medicines",
@@ -299,7 +301,9 @@
       "reviewer": "Reviewer",
       "home": "OushodhSathi home",
       "faq": "Questions",
-      "pharm": "Pharmacists"
+      "pharm": "Pharmacists",
+      "anyPhone": "On any phone",
+      "login": "Log in"
     },
     "hero": {
       "title1": "Napa and Ace are",
@@ -602,6 +606,32 @@
       "retrClaim": "of app questions find the right help article first (95% CI {lo, number}–{hi, number}%).",
       "note": "Labels were checked against each photo with AI assistance. A computer-drawn benchmark ({sk, number}/{sn, number} brands) is reported separately on the docs page, never mixed with real photos.",
       "docs": "See every result"
+    },
+    "anyPhone": {
+      "eyebrow": "Banglalink AppQuest 2.0 · Applink",
+      "title": "Now on any phone, not only smartphones.",
+      "accent": "বাটন ফোনেও চলে: USSD আর SMS দিয়ে।",
+      "body": "An older person does not need a smartphone. Dial the USSD code for today’s medicines and the daily check-in, text a brand name before buying it, and the family hears by SMS when two doses are missed in a row. A smartphone is needed only to photograph the medicines.",
+      "cta": "Try it on a basic phone",
+      "login": "Log in with your phone number",
+      "items": {
+        "ussd": {
+          "title": "USSD menu",
+          "body": "Today’s medicines, the 1-2-9 check-in, a check before buying, and blood pressure, on any handset."
+        },
+        "sms": {
+          "title": "SMS reminders and alerts",
+          "body": "Dose reminders, a caregiver alert after two missed doses, refill and expiry notes, a weekly summary. No medicine names."
+        },
+        "otp": {
+          "title": "OTP login and consent",
+          "body": "Log in with a phone number instead of a private link. A caregiver is linked only with the older person’s code."
+        },
+        "plan": {
+          "title": "Family Plan and pay-per-review",
+          "body": "A small daily subscription pays for reminders and alerts; a pharmacist review or a passport card is charged to mobile balance."
+        }
+      }
     }
   },
   "docs": {
@@ -1695,5 +1725,201 @@
     },
     "titleWhatsapp": "Daily check-in message",
     "introWhatsapp": "Once a day, at the time you choose, one WhatsApp message asks whether today's medicines were taken. Tap a button to answer; if something was missed, it asks about each time of day. Answers go to your pharmacist. No AI reads or writes these messages."
+  },
+  "applink": {
+    "phone": {
+      "carrier": "Banglalink",
+      "messages": "Messages",
+      "home": "Home",
+      "homeText": "Dial {code}\nfor OushodhSathi",
+      "sessionEnded": "Session ended",
+      "noMessages": "No messages yet.",
+      "send": "Send",
+      "call": "Call",
+      "dialer": "Dialer",
+      "back": "Back or hang up",
+      "typeSms": "Type an SMS to the service",
+      "typeCode": "Type {code} for me",
+      "dialHint": "Dial a USSD code such as {code}, then press the green key."
+    },
+    "demo": {
+      "eyebrow": "Banglalink AppQuest 2.0 · Applink layer",
+      "title": "Sathi on any phone",
+      "body": "The invented demo household on two basic phones. Every screen and SMS below comes from the real backend, the same code that answers Applink’s USSD and SMS webhooks. Nothing is sent to a real number.",
+      "modeLive": "Applink: live",
+      "modeSim": "Applink: simulator",
+      "elderTitle": "Rahima’s basic phone",
+      "elderOwner": "Rahima Begum, 68 (invented) · USSD + SMS",
+      "try1": "Press “Type {code} for me”, then the green key: the menu opens.",
+      "try2": "Press 1 then Send: today’s medicines. 2: the check-in.",
+      "try3": "Open Messages and send ACE: Napa (paracetamol) is already on her list.",
+      "try4": "Send 2 after two reminders: her daughter gets an alert.",
+      "carerTitle": "Her daughter’s phone",
+      "carerOwner": "Nusrat, caregiver (invented) · pays the Family Plan",
+      "privacy": "Messages the service starts never name a medicine or an illness: a family phone is often shared. Details are on the USSD screen or in the app.",
+      "clockTitle": "Demo clock",
+      "clockBody": "Reminders go out at the times the pharmacist approved. Jump the clock instead of waiting.",
+      "remind": {
+        "morning": "{time} · morning reminder",
+        "noon": "{time} · noon reminder",
+        "night": "{time} · night reminder"
+      },
+      "reminderSent": "Reminder for {time} sent to Rahima’s phone. Reply 1 or 2.",
+      "noApproved": "No medicines are approved for that time.",
+      "later": "3 hours later (no reply)",
+      "alerted": "Two doses missed or unanswered in a row: Nusrat was alerted by SMS.",
+      "laterNoAlert": "{n} unanswered reminder(s) recorded. No alert yet: it needs two in a row.",
+      "reset": "Reset the phones",
+      "resetDone": "Phones, reminders and check-ins are reset.",
+      "pharmTitle": "Pharmacist confirms → family gets an SMS",
+      "pharmBody": "Confirm a pending finding in the reviewer dashboard (demo token demo-reviewer). Both phones get “Notun sotorkota ache”, without the medicine’s name.",
+      "pharmLink": "Open the reviewer dashboard",
+      "logTitle": "Applink API calls",
+      "logBody": "Every call this household made, newest first. Numbers are masked; message bodies are not kept in live mode.",
+      "colApi": "API",
+      "colKind": "What",
+      "colTo": "To",
+      "colCode": "Status",
+      "logEmpty": "No calls yet. Dial the code or send an SMS.",
+      "howTitle": "Where each Applink API is used",
+      "api": {
+        "ussd": {
+          "name": "USSD",
+          "body": "The menu: today’s medicines, the 1 / 2 / 9 check-in that replaces the phone call, the check before buying, BP, Family Plan."
+        },
+        "sms": {
+          "name": "SMS",
+          "body": "Dose reminders and 1 / 2 replies, missed-dose alerts, “a confirmed finding is waiting”, refill and expiry notes, weekly summary, ACE-style brand checks, BP 150 90."
+        },
+        "otp": {
+          "name": "OTP",
+          "body": "Phone-number login and lost-link recovery, the older person’s consent before a caregiver is linked, the pharmacist’s 2-step login."
+        },
+        "sub": {
+          "name": "Subscription",
+          "body": "The Family Plan: reminders, caregiver alerts and the weekly report for a small daily charge."
+        },
+        "caas": {
+          "name": "CaaS",
+          "body": "Pay-per-review for a new prescription, and a printed medicine passport card, charged to mobile balance with a code."
+        }
+      },
+      "ctaLogin": "Log in with a phone number",
+      "ctaPlan": "Phones and Family Plan (demo household)"
+    },
+    "otp": {
+      "label": "The 6-digit code",
+      "sentTo": "Sent by SMS to {phone}",
+      "simNote": "Simulator: the code appears on that phone at /phone."
+    },
+    "login": {
+      "title": "Log in with your phone",
+      "body": "Enter the mobile number linked to your family. We send a one-time code by SMS (Banglalink Applink). It also recovers a lost private link.",
+      "offline": "Could not reach the server. Try again.",
+      "choose": "Choose a family",
+      "none": "This number is not linked to a family yet.",
+      "role": {
+        "elder": "own number",
+        "caregiver": "caregiver"
+      },
+      "phone": "Mobile number",
+      "sending": "Sending…",
+      "send": "Send the code",
+      "demoHint": "Demo: 01900000099 is the invented caregiver’s number; read the code on her phone at /phone.",
+      "openPhone": "Open the demo phones to read the code",
+      "checking": "Checking…",
+      "verify": "Log in",
+      "again": "Use another number",
+      "privacy": "Your number is stored encrypted, is never sent to an AI model, and is used only for codes, reminders and alerts you turn on."
+    },
+    "family": {
+      "title": "Phones and Family Plan",
+      "body": "Link the older person’s basic phone and the caregivers’ phones. Each number is confirmed with a one-time code.",
+      "numbers": {
+        "title": "Linked numbers",
+        "none": "No numbers yet. Add the older person’s phone first.",
+        "role": {
+          "elder": "older person",
+          "caregiver": "caregiver"
+        },
+        "remove": "Remove this number",
+        "pending": "Waiting for the older person’s consent code.",
+        "reminders": "SMS dose reminders to this number",
+        "detail": "Name the medicines in reminders (own phone only)",
+        "payer": "Pays the Family Plan",
+        "detailCode": "Code sent to the older person’s phone",
+        "confirm": "Confirm",
+        "privacy": "Reminders say only “time for the morning medicine” unless the older person turns on names with a code from their own phone."
+      },
+      "add": {
+        "title": "Add a number",
+        "role": "Whose number",
+        "roles": {
+          "elder": "Older person",
+          "caregiver": "Caregiver"
+        },
+        "phone": "Mobile number",
+        "labelPh": "Name (e.g. Abba, Nusrat)",
+        "label": "Name",
+        "consent": "The owner of this number agrees to get messages from OushodhSathi.",
+        "consentCaregiver": "The caregiver agrees, and the older person will be asked for consent with a code on their own phone.",
+        "sending": "Sending the code…",
+        "send": "Send a code to this number",
+        "numberStep": "Enter the code sent to the new number",
+        "elderStep": "Now the older person’s consent: enter the code sent to their phone",
+        "verify": "Confirm",
+        "cancel": "Cancel",
+        "done": "Number linked."
+      },
+      "plan": {
+        "title": "Family Plan",
+        "price": "Family Plan: {price}, through your mobile operator (Banglalink Applink).",
+        "f1": "SMS dose reminders at the approved times",
+        "f2": "An SMS to caregivers after two missed doses in a row",
+        "f3": "Refill and expiry reminders",
+        "f4": "A weekly SMS summary",
+        "free": "Always free: the USSD menu, the check before buying, emergency alerts and “a confirmed finding is waiting”.",
+        "on": "On. Paid from {phone}.",
+        "turnOff": "Turn off the Family Plan",
+        "needNumber": "Link a number first.",
+        "payWith": "Pay from this number",
+        "turnOn": "Turn on the Family Plan",
+        "liveNote": "Your operator sends a confirmation SMS; the plan starts once you accept it.",
+        "simNote": "Simulator: the plan starts at once and nothing is charged."
+      },
+      "pay": {
+        "title": "Pay per review (CaaS)",
+        "body": "A new prescription? Ask a pharmacist to review it, or order a printed medicine passport card. Paid from mobile balance after a code.",
+        "needNumber": "Link a number first.",
+        "from": "Pay from",
+        "review": "Pharmacist review · ৳{price}",
+        "card": "Passport card · ৳{price}",
+        "confirmCharge": "Enter the code to pay ৳{amount}",
+        "pay": "Pay",
+        "cancel": "Cancel",
+        "paid": {
+          "review": "Paid. A pharmacist will review the new prescription.",
+          "passport_card": "Paid. The passport card will be printed."
+        },
+        "purpose": {
+          "review": "Pharmacist review",
+          "passport_card": "Passport card"
+        },
+        "status": {
+          "otp_sent": "waiting for code",
+          "paid": "paid",
+          "failed": "failed"
+        }
+      },
+      "any": {
+        "title": "On a basic phone",
+        "body": "From a linked number, dial {code} or text the service:",
+        "menu": "the menu",
+        "dose": "taken / not taken",
+        "buy": "check a brand before buying",
+        "bp": "log blood pressure",
+        "try": "Try it on the demo phones"
+      }
+    }
   }
 }

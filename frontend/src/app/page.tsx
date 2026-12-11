@@ -88,7 +88,9 @@ export default async function Landing() {
             <a href="#safe" className={`${navLink} lg:inline-flex`}>{t("nav.safe")}</a>
             <a href="#pharmacists" className={`${navLink} 2xl:inline-flex`}>{t("nav.pharm")}</a>
             <a href="#faq" className={`${navLink} lg:inline-flex`}>{t("nav.faq")}</a>
-            <Link href="/docs" className={`${navLink} md:inline-flex`}>{t("nav.docs")}</Link>
+            <Link href="/phone" className={`${navLink} md:inline-flex`}>{t("nav.anyPhone")}</Link>
+            <Link href="/login" className={`${navLink} xl:inline-flex`}>{t("nav.login")}</Link>
+            <Link href="/docs" className={`${navLink} xl:inline-flex`}>{t("nav.docs")}</Link>
             <Link href="/review" className="hidden h-11 items-center gap-1.5 whitespace-nowrap rounded-chip border border-rule px-4 text-[15px] font-medium text-ink hover:border-rule-strong sm:inline-flex">
               <Stethoscope aria-hidden size={16} /> {t("nav.reviewer")}
             </Link>
@@ -138,6 +140,30 @@ export default async function Landing() {
         </div>
         </div>
       </header>
+
+      {/* Banglalink AppQuest 2.0: the same service on a basic phone, through Applink USSD, SMS, OTP, Subscription and CaaS */}
+      <section id="any-phone" aria-labelledby="anyphone-h" className="relative isolate scroll-mt-20 border-t border-rule bg-paper-raised py-14">
+        <div className="mx-auto grid max-w-[1200px] gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold uppercase tracking-wide text-neel">{t("anyPhone.eyebrow")}</p>
+            <h2 id="anyphone-h" className={`mt-2 ${sectionTitle}`}>{t("anyPhone.title")}</h2>
+            <p lang={accentLang} className={`mt-3 text-[22px] text-neel ${accent}`}>{t("anyPhone.accent")}</p>
+            <p className="mt-5 max-w-[60ch] text-lg text-ink-soft">{t("anyPhone.body")}</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link href="/phone" className={primaryBtn}><Phone aria-hidden size={20} /> {t("anyPhone.cta")}</Link>
+              <Link href="/login" className={secondaryBtn}>{t("anyPhone.login")}</Link>
+            </div>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {(["ussd", "sms", "otp", "plan"] as const).map((k) => (
+              <li key={k} className="min-w-0 rounded-card border border-rule bg-paper p-4">
+                <p className="text-[17px] font-semibold text-ink">{t(`anyPhone.items.${k}.title`)}</p>
+                <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{t(`anyPhone.items.${k}.body`)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       <BrandMarquee locale={locale} title={t("names.title")} sr={t("names.sr")} pause={t("names.pause")} play={t("names.play")}
         caption={t("names.caption", { brands: facts.seedBrands, generics: facts.seedGenerics, shared: facts.seedSharedGenerics, dataset: facts.datasetBrands })} />

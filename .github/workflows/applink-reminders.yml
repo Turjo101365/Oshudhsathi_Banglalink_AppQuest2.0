@@ -1,0 +1,23 @@
+name: applink-reminders
+
+# Wakes the free API and runs the Applink schedule (SMS dose reminders, missed-dose alerts, refill, expiry
+# and weekly SMS). The API also runs it in-process (APPLINK_SCHEDULER=1); both are safe because every send
+# is recorded once. Needs the APPLINK_CRON_TOKEN repository secret (the same value as on Render).
+on:
+  schedule:
+    - cron: "*/10 1-15 * * *"   # 07:00-21:59 in Dhaka
+  workflow_dispatch:
+
+jobs:
+  run-due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run due reminders and alerts
+        env:
+          APPLINK_CRON_TOKEN: ${{ secrets.APPLINK_CRON_TOKEN }}
+        run: |
+          if [ -z "$APPLINK_CRON_TOKEN" ]; then echo "APPLINK_CRON_TOKEN secret not set; skipping"; exit 0; fi
+          api=https://oushodhsathi-applink-api.onrender.com
+          curl -fsS -m 150 "$api/health" > /dev/null || sleep 30
+          curl -fsS -m 120 -X POST -H "X-Cron-Token: $APPLINK_CRON_TOKEN" "$api/applink/run-due"

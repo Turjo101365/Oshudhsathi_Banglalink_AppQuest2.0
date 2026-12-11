@@ -15,8 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         api:
-          - https://oushodhsathi-api.onrender.com
-          - https://oushodhsathi-demo-api.onrender.com
+          - https://oushodhsathi-applink-api.onrender.com
     steps:
       - name: Ping API health (wakes Render, touches Supabase)
         run: |
