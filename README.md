@@ -20,12 +20,12 @@ basic phone, and the family hears by SMS when doses are missed.
 
 | | |
 | --- | --- |
-| **Live app** | <https://oushodhsathi-applink.onrender.com> (Bangla and English; switch at the top right) |
-| **Sathi on any phone** | [https://oushodhsathi-applink.onrender.com/phone](https://oushodhsathi-applink.onrender.com/phone): two basic phones on the real backend: USSD menu, SMS, the caregiver alert |
-| **Phone-number login (OTP)** | [/login](https://oushodhsathi-applink.onrender.com/login) · demo caregiver number `01900000099` (read the code on her phone at `/phone`) |
-| **Phones and Family Plan** | [/p/1/phones](https://oushodhsathi-applink.onrender.com/p/1/phones): link numbers with OTP, Family Plan subscription, pay-per-review (CaaS) |
-| **Reviewer dashboard** | [/review](https://oushodhsathi-applink.onrender.com/review) · demo token `demo-reviewer` |
-| **API** | <https://oushodhsathi-applink-api.onrender.com/docs> (OpenAPI) · [docs/API.md](docs/API.md) |
+| **Live app** | <https://oushodhsathi.onrender.com> (Bangla and English; switch at the top right) |
+| **Sathi on any phone** | [https://oushodhsathi.onrender.com/phone](https://oushodhsathi.onrender.com/phone): two basic phones on the real backend: USSD menu, SMS, the caregiver alert |
+| **Phone-number login (OTP)** | [/login](https://oushodhsathi.onrender.com/login) · demo caregiver number `01900000099` (read the code on her phone at `/phone`) |
+| **Phones and Family Plan** | [/p/1/phones](https://oushodhsathi.onrender.com/p/1/phones): link numbers with OTP, Family Plan subscription, pay-per-review (CaaS) |
+| **Reviewer dashboard** | [/review](https://oushodhsathi.onrender.com/review) · demo token `demo-reviewer` |
+| **API** | <https://oushodhsathi-api-aeg0.onrender.com/docs> (OpenAPI) · [docs/API.md](docs/API.md) |
 | **Applink design** | [docs/APPLINK.md](docs/APPLINK.md): USSD menu tree, SMS templates, API flows, business model |
 
 The API runs on Render's free plan and sleeps when idle: the first visit can take a minute while it starts.
@@ -64,12 +64,12 @@ bodlaben na"* (do not stop or change any medicine without talking to your doctor
 
 ### Try it in 2 minutes
 
-1. Open **[/phone](https://oushodhsathi-applink.onrender.com/phone)**. On Rahima's basic phone press *Type \*213\*68# for me*, then the green key: the USSD menu opens. Press `1` → *Send*: today's medicines.
+1. Open **[/phone](https://oushodhsathi.onrender.com/phone)**. On Rahima's basic phone press *Type \*213\*68# for me*, then the green key: the USSD menu opens. Press `1` → *Send*: today's medicines.
 2. Open *Messages* and send `ACE`: Napa (paracetamol) is already on her list.
 3. Press *08:00 · morning reminder*, reply `2`; press *14:00 · noon reminder*, then *3 hours later*: her daughter's phone gets the missed-dose SMS.
-4. Open **[/review](https://oushodhsathi-applink.onrender.com/review)** (token `demo-reviewer`) and confirm a finding: both phones get *"Notun sotorkota ache"*.
-5. Open **[/login](https://oushodhsathi-applink.onrender.com/login)**, enter `01900000099`, read the code on the daughter's phone at `/phone`, and you are in the family app.
-6. Open **[/p/1/phones](https://oushodhsathi-applink.onrender.com/p/1/phones)**: linked numbers, Family Plan, and a pay-per-review charged after a code.
+4. Open **[/review](https://oushodhsathi.onrender.com/review)** (token `demo-reviewer`) and confirm a finding: both phones get *"Notun sotorkota ache"*.
+5. Open **[/login](https://oushodhsathi.onrender.com/login)**, enter `01900000099`, read the code on the daughter's phone at `/phone`, and you are in the family app.
+6. Open **[/p/1/phones](https://oushodhsathi.onrender.com/p/1/phones)**: linked numbers, Family Plan, and a pay-per-review charged after a code.
 
 ### Pre-existing work declaration
 

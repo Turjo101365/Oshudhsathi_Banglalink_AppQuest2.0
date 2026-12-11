@@ -18,6 +18,6 @@ jobs:
           APPLINK_CRON_TOKEN: ${{ secrets.APPLINK_CRON_TOKEN }}
         run: |
           if [ -z "$APPLINK_CRON_TOKEN" ]; then echo "APPLINK_CRON_TOKEN secret not set; skipping"; exit 0; fi
-          api=https://oushodhsathi-applink-api.onrender.com
+          api=https://oushodhsathi-api-aeg0.onrender.com
           curl -fsS -m 150 "$api/health" > /dev/null || sleep 30
           curl -fsS -m 120 -X POST -H "X-Cron-Token: $APPLINK_CRON_TOKEN" "$api/applink/run-due"

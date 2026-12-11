@@ -20,4 +20,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Ping the site's API
-        run: curl -fsS -m 150 --retry 2 --retry-delay 10 https://oushodhsathi-applink-api.onrender.com/health > /dev/null && echo awake
+        run: curl -fsS -m 150 --retry 2 --retry-delay 10 https://oushodhsathi-api-aeg0.onrender.com/health > /dev/null && echo awake
