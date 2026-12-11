@@ -1,7 +1,7 @@
 # API reference
 
 Generated from the FastAPI app by [`backend/scripts/gen_docs.py`](../backend/scripts/gen_docs.py); do not edit by hand.
-96 endpoints.
+124 endpoints.
 
 The interactive version with request and response schemas runs at `/docs` on the API (for example http://localhost:8000/docs).
 
@@ -81,6 +81,15 @@ Webhook routes check the provider's signature themselves.
 | `GET` | `/patients/{pid}/calls` | reviewer | Reviewer only: recent check-in calls and the answer rate (95% Wilson interval). |
 | `POST` | `/patients/{pid}/whatsapp/test` | family link | "Send now (test)". |
 | `GET` | `/patients/{pid}/whatsapp/current` | family link |  |
+| `GET` | `/patients/{pid}/applink` | family link |  |
+| `POST` | `/patients/{pid}/applink/phones/start` | family link | Step 1: a one-time code to the number being added (proves it is that person's phone). |
+| `POST` | `/patients/{pid}/applink/phones/verify` | family link | Step 2. |
+| `PATCH` | `/patients/{pid}/applink/phones/{phone_id}` | family link |  |
+| `POST` | `/patients/{pid}/applink/phones/{phone_id}/detail` | family link | Medicine names in reminders, only on the older person's own number and only with a code from that phone. |
+| `DELETE` | `/patients/{pid}/applink/phones/{phone_id}` | family link |  |
+| `POST` | `/patients/{pid}/applink/plan` | family link | The Family Plan is an Applink subscription on one linked number (usually the caregiver who pays). |
+| `POST` | `/patients/{pid}/applink/payments` | family link | CaaS: a pharmacist review of a new prescription, or a printed passport card, charged to mobile balance. |
+| `POST` | `/patients/{pid}/applink/payments/{pay_id}/verify` | family link |  |
 
 ## Reviewer queue and decisions
 
@@ -92,6 +101,8 @@ Webhook routes check the provider's signature themselves.
 | `GET` | `/flags/{flag_id}/why` | reviewer | Reviewer only: the knowledge-graph path that explains a finding (brand -> generic -> class -> group / rule, each step with its source). |
 | `POST` | `/flags/{flag_id}/opened` | reviewer |  |
 | `GET` | `/reviewer/me` | reviewer | Who is signed in: shown in the dashboard and recorded on every decision. |
+| `POST` | `/reviewer/otp/request` | reviewer |  |
+| `POST` | `/reviewer/otp/verify` | reviewer | Returns a session token valid for 12 hours; the frontend uses it in place of the personal token. |
 
 ## Administration
 
@@ -103,6 +114,7 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/admin/reviewers/{rid}/reissue` | admin token | A new invite link for the same person; the old one stops working. |
 | `POST` | `/admin/patients/{pid}/family-key` | admin token | A family lost its link (new phone, cleared browser): a fresh link replaces the old one. |
 | `POST` | `/admin/notify/weekly` | admin token | The weekly report email for every household that opted in; at most once per ISO week. |
+| `PUT` | `/admin/reviewers/{rid}/phone` | admin token |  |
 
 ## Sathi (in-app helper)
 
@@ -166,6 +178,27 @@ Webhook routes check the provider's signature themselves.
 | Method | Path | Who | What it does |
 | --- | --- | --- | --- |
 | `POST` | `/demo/reset` | public | Fresh demo household for the next judge: some findings confirmed for the family view, some pending for the reviewer queue. |
+
+## Banglalink Applink (USSD, SMS, OTP, Subscription, CaaS)
+
+| Method | Path | Who | What it does |
+| --- | --- | --- | --- |
+| `GET` | `/applink/status` | public | Which mode the layer runs in. |
+| `POST` | `/applink/ussd/receive` | public |  |
+| `POST` | `/applink/sms/receive` | public |  |
+| `POST` | `/applink/sms/report` | public |  |
+| `POST` | `/applink/subscription/notify` | public |  |
+| `POST` | `/applink/caas/notify` | public |  |
+| `POST` | `/applink/run-due` | public |  |
+| `POST` | `/applink/sim/ussd` | family link |  |
+| `POST` | `/applink/sim/sms` | family link |  |
+| `GET` | `/applink/sim/inbox` | family link | What this simulated handset received: SMS and one-time codes (USSD screens come back in-line). |
+| `GET` | `/applink/sim/log` | family link | The Applink API calls made for this household (no message bodies): what a judge wants to see. |
+| `POST` | `/applink/sim/remind` | family link | 'It is now 8 a.m.': sends today's reminder for that time (the clock is simulated, nothing else is). |
+| `POST` | `/applink/sim/later` | family link | 'Three hours later': open reminders count as no reply, then the missed-dose check runs. |
+| `POST` | `/applink/sim/reset` | public |  |
+| `POST` | `/auth/otp/request` | public | The same answer for every number, so this cannot be used to learn which numbers use the service. |
+| `POST` | `/auth/otp/verify` | public | A verified number opens every household it is linked to (a caregiver may care for two parents). |
 
 ## Other
 

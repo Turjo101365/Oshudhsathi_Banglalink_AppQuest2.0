@@ -101,5 +101,7 @@ def seed_demo(store: Store, mode: Mode = "judge") -> dict:
     if confirmed:
         store.log_activity(pid, "finding_confirmed", confirmed)
     store.log_activity(pid, "schedule_approved", len(items))
+    from .applink.service import seed_demo_links  # invented numbers for the /phone simulator (never live)
+    seed_demo_links(store, pid)
     return {"patient_id": pid, "items": len(items), "flags": len(stored), "confirmed": confirmed,
             "pending": len(stored) - confirmed, "mode": mode}

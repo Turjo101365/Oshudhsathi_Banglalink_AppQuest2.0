@@ -112,5 +112,18 @@ Settings marked **secret** are keys or tokens: keep them out of the repository, 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `WEB_LOOKUP` | `tavily` | unknown-brand web lookups, in order; add ",perplexity" for its fallback (paid credits) |
+| `APPLINK_APP_ID` | unset | the application id Applink issues (e.g. APP_000123) |
+| `APPLINK_PASSWORD` | unset | the application password Applink issues |
+| `APPLINK_BASE_URL` | unset | optional (default https://api.applink.com.bd) |
+| `APPLINK_MODE` | unset | "simulator" forces the simulator even with credentials |
+| `APPLINK_USSD_CODE` | unset | the code families dial (default *213*68#) |
+| `APPLINK_SMS_KEYWORD` (secret) | unset | the SMS keyword Applink routes to this app (default SATHI) |
+| `APPLINK_WEBHOOK_TOKEN` (secret) | unset | optional secret; add ?token=... to the receive URLs you register with Applink |
+| `APPLINK_CRON_TOKEN` (secret) | unset | secret for POST /applink/run-due (an outside scheduler pings it) |
+| `APPLINK_SCHEDULER` | unset | 1 = run reminders and alerts in-process every 5 minutes |
+| `APPLINK_PHONE_SECRET` (secret) | unset | long random string: encrypts and hashes linked phone numbers (required when live) |
+| `APPLINK_PRICE_REVIEW` | unset | CaaS price of a pharmacist review, BDT (default 30.00) |
+| `APPLINK_PRICE_PASSPORT_CARD` | unset | CaaS price of a printed passport card, BDT (default 50.00) |
+| `REVIEWER_OTP` | unset | 1 = personal reviewer logins with a phone on file need an SMS code each session |
 
 The frontend reads `NEXT_PUBLIC_API_URL` (the API's address; required for a production build), `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_DEMO_SITE_URL` from `frontend/.env.local` or the Vercel project.

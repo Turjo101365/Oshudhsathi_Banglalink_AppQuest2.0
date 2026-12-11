@@ -1,7 +1,7 @@
 import type {
   AuditEntry, BPPhotoReading, BPTrend, CallAttempt, CallHistory, CallSettings, CallTurn, WaCheckin, CaseSummary, CleanupItem, FlagWhy, EmergencyPage, EvalResult, SyntheticEval, FamilyStatus, Flag, Health, MedicineItem,
   ActivityEntry, ModelsInfo, NextStep, Passport, Patient, PilotStats, Question, RamadanRequest, Report, ReviewQueue,
-  AdherenceSummary, DoseTick, Proportion, KidneyView, ReviewerAccount, Slot, ReviewerInvite, SathiReply, Savings, Today, VisitPrep,
+  AdherenceSummary, DoseTick, ApplinkLogEntry, ApplinkPayment, ApplinkStatus, ApplinkView, OtpLogin, OtpStart, OtpStep, SimMessage, Proportion, KidneyView, ReviewerAccount, Slot, ReviewerInvite, SathiReply, Savings, Today, VisitPrep,
 } from "./types";
 import { familyKey } from "./familyKey";
 
@@ -276,4 +276,44 @@ export const api = {
     familyLink: (admin: string, pid: number) =>
       request<{ family_key: string; family_url: string }>(`/admin/patients/${pid}/family-key`, { method: "POST", admin }),
   },
+
+  // ---- Banglalink Applink layer: the /phone simulator, numbers and Family Plan, OTP logins ----------
+  applinkStatus: () => request<ApplinkStatus>("/applink/status"),
+  simUssd: (phone: string, session_id: string, operation: "mo-init" | "mo-cont", message = "") =>
+    request<{ text: string; final: boolean }>("/applink/sim/ussd", { method: "POST", body: json({ phone, session_id, operation, message }) }),
+  simSms: (phone: string, message: string) =>
+    request<{ reply: string; action: string }>("/applink/sim/sms", { method: "POST", body: json({ phone, message }) }),
+  simInbox: (phone: string) => request<SimMessage[]>(`/applink/sim/inbox?phone=${encodeURIComponent(phone)}`),
+  simLog: (pid: number) => request<ApplinkLogEntry[]>(`/applink/sim/log?pid=${pid}`, { pid }),
+  simRemind: (pid: number, slot: "morning" | "noon" | "night") =>
+    request<{ sent: number }>("/applink/sim/remind", { method: "POST", body: json({ pid, slot }), pid }),
+  simLater: (pid: number) =>
+    request<{ no_reply: number; caregiver_alerted: boolean }>("/applink/sim/later", { method: "POST", body: json({ pid }), pid }),
+  simReset: (pid: number) => request<{ ok: true }>("/applink/sim/reset", { method: "POST", body: json({ pid }), pid }),
+  familyApplink: (pid: number) => request<ApplinkView>(`/patients/${pid}/applink`, { pid }),
+  phoneStart: (pid: number, body: { phone: string; role: "elder" | "caregiver"; label?: string; consent: true }) =>
+    request<OtpStart>(`/patients/${pid}/applink/phones/start`, { method: "POST", body: json(body), pid }),
+  phoneVerify: (pid: number, reference: string, otp: string) =>
+    request<OtpStep>(`/patients/${pid}/applink/phones/verify`, { method: "POST", body: json({ reference, otp }), pid }),
+  phonePrefs: (pid: number, phoneId: number, body: { sms_reminders?: boolean }) =>
+    request<ApplinkView>(`/patients/${pid}/applink/phones/${phoneId}`, { method: "PATCH", body: json(body), pid }),
+  phoneDetail: (pid: number, phoneId: number, body: { on: boolean; reference?: string; otp?: string }) =>
+    request<OtpStart | (ApplinkView & { step: "done" })>(`/patients/${pid}/applink/phones/${phoneId}/detail`,
+      { method: "POST", body: json(body), pid }),
+  phoneDelete: (pid: number, phoneId: number) =>
+    request<void>(`/patients/${pid}/applink/phones/${phoneId}`, { method: "DELETE", pid }),
+  setPlan: (pid: number, phone_id: number, on: boolean) =>
+    request<ApplinkView>(`/patients/${pid}/applink/plan`, { method: "POST", body: json({ phone_id, on }), pid }),
+  paymentStart: (pid: number, purpose: "review" | "passport_card", phone_id: number) =>
+    request<ApplinkPayment>(`/patients/${pid}/applink/payments`, { method: "POST", body: json({ purpose, phone_id }), pid }),
+  paymentVerify: (pid: number, payId: number, otp: string) =>
+    request<ApplinkPayment>(`/patients/${pid}/applink/payments/${payId}/verify`, { method: "POST", body: json({ otp }), pid }),
+  otpLoginRequest: (phone: string) => request<OtpStart>("/auth/otp/request", { method: "POST", body: json({ phone }) }),
+  otpLoginVerify: (reference: string, otp: string) =>
+    request<OtpLogin>("/auth/otp/verify", { method: "POST", body: json({ reference, otp }) }),
+  reviewerOtpRequest: (token: string) =>
+    request<{ required: false } | (OtpStart & { required: true })>("/reviewer/otp/request", { method: "POST", token }),
+  reviewerOtpVerify: (token: string, reference: string, otp: string) =>
+    request<{ session_token: string; expires_at: string }>("/reviewer/otp/verify",
+      { method: "POST", body: json({ reference, otp }), token }),
 };

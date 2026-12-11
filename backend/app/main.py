@@ -121,7 +121,13 @@ def _reviewer_from_token(token: str | None, store: Store) -> ReviewerAccount | N
     if _same(token, reviewer_token()):
         return ReviewerAccount(id=0, name=DEMO_REVIEWER_NAME, role="pharmacist", created_at=datetime.now(timezone.utc),
                                is_demo=True)
-    return store.reviewer_by_token(token)
+    from . import applink_api  # the Applink layer's 2-step login (pharmacist OTP)
+    if token.startswith("rs_"):
+        return applink_api.session_reviewer(store, token)
+    rev = store.reviewer_by_token(token)
+    if rev is not None and applink_api.otp_required(store, rev.id):
+        return None  # this login needs the one-time code first (/reviewer/otp/*)
+    return rev
 
 
 def current_reviewer(x_reviewer_token: str | None = Header(default=None),
@@ -560,6 +566,11 @@ def review_flag(flag_id: int, body: ReviewIn, rev: ReviewerAccount = Depends(cur
     updated = store.review_flag(flag_id, body, explanation, seconds=seconds, reviewer_id=_rid(rev))
     if body.status == "confirmed":
         store.log_activity(flag.patient_id, "finding_confirmed", 1)
+        try:  # Applink: "a new confirmed finding is waiting" by SMS, no names (one per household per day)
+            from .applink import service as applink_service
+            applink_service.finding_confirmed(store, flag.patient_id)
+        except Exception:  # noqa: BLE001 - a failed SMS must never undo a clinician's decision
+            log.exception("applink finding SMS failed")
     _maybe_results_email(store, flag.patient_id)
     return _with_items(store, [updated])[0]
 
@@ -2064,3 +2075,14 @@ async def whatsapp_webhook(request: Request, store: Store = Depends(get_store)) 
     except ValueError:
         raise HTTPException(400, "Bad JSON") from None
     return {"handled": wa.handle_webhook(store, body, lambda p: _notify_emergency(p, "whatsapp_emergency"))}
+
+
+# ---- Banglalink Applink layer (AppQuest 2.0): USSD, SMS, OTP, Subscription, CaaS ------------------------
+from .applink_api import router as applink_router  # noqa: E402
+
+app.include_router(applink_router)
+
+if _env("APPLINK_SCHEDULER").lower() in ("1", "true", "yes"):
+    from .applink import service as _applink_service  # noqa: E402
+
+    _applink_service.start_scheduler(get_store)

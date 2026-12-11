@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, BookUser, Camera, ChevronRight, CircleCheck, Clock, Cpu, LineChart, MessagesSquare, ScanLine, Settings, Share2, Stethoscope, Sunrise } from "lucide-react";
+import { Archive, BookUser, Camera, ChevronRight, CircleCheck, Clock, Cpu, LineChart, MessagesSquare, ScanLine, Settings, Share2, Smartphone, Stethoscope, Sunrise } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -126,6 +126,7 @@ export default function FamilyHome() {
             {/* secondary destinations */}
             <nav {...reveal(180)} aria-label={t("passport")} className="divide-y lg:col-start-1 lg:row-start-2 divide-rule overflow-hidden rounded-card border border-rule bg-paper-raised">
               <RowLink href={`/p/${pid}/today`} Icon={Sunrise} title={t("today")} hint={t("todayHint")} />
+              <RowLink href={`/p/${pid}/phones`} Icon={Smartphone} title={t("phones")} hint={t("phonesHint")} />
               <RowLink href={`/passport/${pid}`} Icon={BookUser} title={t("passport")} hint={t("passportHint")} />
               <RowLink href={`/p/${pid}/visit`} Icon={Stethoscope} title={t("visit")} hint={t("visitHint")} />
               <RowLink href={`/p/${pid}/report`} Icon={LineChart} title={t("report")} hint={t("reportHint")} />

@@ -538,3 +538,26 @@ export interface AdherenceSummary {
     expected: number; adherence: Proportion | null }[];
   household: { taken: number; missed: number; recorded: number; expected: number; adherence: Proportion | null };
 }
+
+// ---- Banglalink Applink layer (USSD, SMS, OTP, Subscription, CaaS) -------------------------------
+export type ApplinkStatus = {
+  mode: "live" | "simulator"; ussd_code: string; sms_keyword: string; family_plan: { bn: string; en: string };
+  prices: { review: string; passport_card: string }; reminder_times: Record<Slot, string>; missed_in_a_row: number;
+  apis: string[]; demo_patient_id: number | null;
+};
+export type SimMessage = { id: number; api: string; kind: string; provider: string; phone_masked: string | null; body: string;
+  status: string; status_code: string | null; created_at: string };
+export type ApplinkLogEntry = Omit<SimMessage, "body">;
+export type LinkedPhone = { id: number; role: "elder" | "caregiver"; label: string | null; phone: string;
+  status: "active" | "pending_consent"; sms_reminders: boolean; sms_detail: boolean; consent_by: string | null;
+  verified_at: string | null; plan: string | null };
+export type ApplinkPayment = { id: number; purpose: "review" | "passport_card"; amount: string; status: "otp_sent" | "paid" | "failed";
+  provider: string; external_trx_id: string; created_at: string; updated_at: string };
+export type ApplinkView = { mode: "live" | "simulator"; ussd_code: string; sms_keyword: string; phones: LinkedPhone[];
+  plan_active: boolean; family_plan: { bn: string; en: string }; prices: { review: string; passport_card: string };
+  payments: ApplinkPayment[] };
+export type OtpStart = { reference: string; provider: string; phone: string; expires_at?: string; simulated: boolean;
+  step?: "verify_number" | "elder_consent" };
+export type OtpStep = (OtpStart & { step: "elder_consent" }) | (ApplinkView & { step: "done" });
+export type OtpLogin = { households: { patient_id: number; name: string; name_bn: string | null; role: "elder" | "caregiver";
+  family_key: string; is_demo: boolean }[] };

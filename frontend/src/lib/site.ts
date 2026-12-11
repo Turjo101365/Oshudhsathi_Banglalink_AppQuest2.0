@@ -3,7 +3,7 @@
 // can never see a real family. Unset (local, or the demo site itself): links stay on this site.
 const DEMO_SITE = (process.env.NEXT_PUBLIC_DEMO_SITE_URL || "").replace(/\/$/, "");
 
-export const GITHUB_URL = "https://github.com/ProttoyDip/OushodhSathi-";
+export const GITHUB_URL = "https://github.com/Turjo101365/Oshudhsathi_Banglalink_AppQuest2.0";
 
 /** The demo video (YouTube). */
 export const VIDEO_URL = "https://youtu.be/4otfEkUm2-I";
