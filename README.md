@@ -1,7 +1,11 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme/banner-dark.svg">
-  <img alt="OushodhSathi (ওষুধসাথী): a pharmacist for every elderly home in Bangladesh" src="docs/brand/readme/banner-light.svg" width="100%">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme/banner-dark.svg">
+    <img alt="OushodhSathi (ওষুধসাথী): a pharmacist for every elderly home in Bangladesh" src="docs/brand/readme/banner-light.svg" width="100%">
+  </picture>
+</p>
+
+<h1 align="center">OushodhSathi (ওষুধসাথী)</h1>
 
 <p align="center"><b lang="bn">প্রতিটি বয়স্ক মানুষের ঘরে একজন ফার্মাসিস্ট, এখন যেকোনো ফোনে</b><br><sub>"A pharmacist in every elderly person's home, now on any phone"</sub></p>
 
@@ -31,6 +35,24 @@ basic phone, and the family hears by SMS when doses are missed.
 The API runs on Render's free plan and sleeps when idle: the first visit can take a minute while it starts.
 Without Applink credentials every Applink call runs in a **simulator** behind the same code; the demo
 household is always simulated, so the demo never texts a real number.
+
+## Contents
+
+- [Banglalink AppQuest 2.0](#banglalink-appquest-20)
+- [Why Bangladesh needs this](#why-bangladesh-needs-this)
+- [How it works](#how-it-works)
+- [Screenshots](#screenshots)
+- [Measured results](#measured-results)
+- [Safety by design](#safety-by-design)
+- [Architecture](#architecture)
+- [Quick start](#quick-start)
+- [Deployment](#deployment)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
+- [Team](#team)
+- [Data and licences](#data-and-licences)
+- [Medical disclaimer](#medical-disclaimer)
+- [Acknowledgements](#acknowledgements)
 
 ## Banglalink AppQuest 2.0
 
@@ -131,6 +153,22 @@ flowchart LR
     H["Basic phone<br/>USSD *213*68# · SMS"] --> I["Check-in · today's list ·<br/>check before buying · BP"]
     I --> J["Missed twice → caregiver SMS"]
 ```
+
+## Screenshots
+
+Captured from the app; the demo household is invented data.
+
+<table>
+<tr><td width="50%" valign="top"><img src="docs/screens/desktop.png" alt="Home (English)"><br><sub><b>Home (English)</b></sub></td><td width="50%" valign="top"><img src="docs/screens/desktop-bn.png" alt="Home (Bangla)"><br><sub><b>Home (Bangla)</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screens/d-review.png" alt="Reviewer queue"><br><sub><b>Reviewer queue: pharmacist confirms each finding</b></sub></td><td width="50%" valign="top"><img src="docs/screens/d-results.png" alt="Family results in Bangla"><br><sub><b>Family results in plain Bangla</b></sub></td></tr>
+<tr><td width="50%" valign="top"><img src="docs/screens/demo-05-family.png" alt="Family view on a phone"><br><sub><b>Family view on a phone</b></sub></td><td width="50%" valign="top"><img src="docs/screens/passport-print.png" alt="Printable medicine passport"><br><sub><b>Printable medicine passport</b></sub></td></tr>
+</table>
+
+<p align="center">
+  <img src="docs/screens/m-scan.png" width="240" alt="Scan on a phone">
+  <img src="docs/screens/m-results.png" width="240" alt="Results on a phone">
+  <img src="docs/screens/m-status.png" width="240" alt="Status on a phone">
+</p>
 
 ## Measured results
 
@@ -261,3 +299,7 @@ Built for **Banglalink AppQuest 2.0** on **Banglalink Applink**, on top of Ousho
 Bangladesh** and **Daffodil International University**.
 
 More: [Applink layer](docs/APPLINK.md) · [MCP server](mcp/README.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md).
+
+---
+
+<p align="center"><sub>Part of <a href="https://github.com/Turjo101365">Tanmoy Chowdhury Turjo</a>’s portfolio · <a href="https://turjo-portfolio.onrender.com">turjo-portfolio.onrender.com</a></sub></p>
