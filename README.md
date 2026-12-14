@@ -95,17 +95,10 @@ bodlaben na"* (do not stop or change any medicine without talking to your doctor
 
 ### Pre-existing work declaration
 
-AppQuest asks teams to declare anything built before the hackathon. **The OushodhSathi core was built
-earlier by this team, before AppQuest 2.0,** and is imported unchanged in the first commit of this repository (from
-[ProttoyDip/OushodhSathi-](https://github.com/ProttoyDip/OushodhSathi-)): photo reading, brand-to-generic
-matching, the rules engine, pharmacist review, the family app, passport, the Sathi helper, the evaluation and
-their docs.
-
-**Built during AppQuest 2.0** (the second commit onward): the whole Applink layer
-([`backend/app/applink/`](backend/app/applink), [`backend/app/applink_api.py`](backend/app/applink_api.py)),
-its 24 tests, the `/phone`, `/login` and `/p/[id]/phones` pages, the reviewer OTP step, the Family Plan and
-CaaS flows, the Render deployment and [docs/APPLINK.md](docs/APPLINK.md). Open-source libraries and AI coding
-tools were used; their licences are listed below.
+The OushodhSathi core (photo reading, brand matching, the rules engine, pharmacist review and the family app)
+existed before AppQuest 2.0 and is imported in the first commit. Everything in
+[`backend/app/applink/`](backend/app/applink) and the `/phone`, `/login` and `/p/[id]/phones` pages was built
+during AppQuest 2.0.
 
 ## Why Bangladesh needs this
 
