@@ -324,3 +324,17 @@ def test_demo_household_is_never_sent_live(store, demo, monkeypatch):
     monkeypatch.setattr(client.httpx, "post", lambda *a, **k: pytest.fail("demo must not call Applink"))
     service.sms(store, ELDER, "ACE")
     assert client.outbox(store, phone=ELDER)[-1]["provider"] == "simulator"
+
+
+def test_outbound_ip_admin_only(client, monkeypatch):
+    import httpx
+
+    class R:
+        status_code = 200
+        text = "203.0.113.7\n"
+
+    monkeypatch.setenv("ADMIN_TOKEN", "adm")
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: R())
+    assert client.get("/applink/outbound-ip").status_code in (401, 403)
+    r = client.get("/applink/outbound-ip?tries=3", headers={"X-Admin-Token": "adm"})
+    assert r.status_code == 200 and r.json()["ips"] == ["203.0.113.7"]
