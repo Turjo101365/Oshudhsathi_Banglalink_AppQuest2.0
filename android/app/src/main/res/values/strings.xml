@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OushodhSathi</string>
+    <string name="offline">ইন্টারনেট সংযোগ নেই। আবার চেষ্টা করুন।\nNo internet connection. Please try again.</string>
+    <string name="retry">আবার চেষ্টা করুন · Retry</string>
+</resources>
