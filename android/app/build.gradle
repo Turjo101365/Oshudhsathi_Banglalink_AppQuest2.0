@@ -1,0 +1,48 @@
+// The OushodhSathi Android app: opens the web app (family app, /phone demo, /login) full screen.
+// Release signing reads android/keystore.properties, which is never committed (see android/README.md).
+plugins {
+    id "com.android.application"
+}
+
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file("keystore.properties")
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+
+android {
+    namespace "bd.oushodhsathi.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "bd.oushodhsathi.app"
+        minSdk 25
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+        buildConfigField "String", "SITE_URL", "\"https://oushodhsathi.onrender.com\""
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile rootProject.file(keystoreProps["storeFile"])
+                storePassword keystoreProps["storePassword"]
+                keyAlias keystoreProps["keyAlias"]
+                keyPassword keystoreProps["keyPassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
