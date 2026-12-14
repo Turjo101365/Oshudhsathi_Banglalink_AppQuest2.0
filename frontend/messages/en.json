@@ -424,7 +424,7 @@
     },
     "team": {
       "title": "Team",
-      "body": "Built for the International AI Builders Congress 2026 · HealthSphere AI → ChronicCare AI.",
+      "body": "Built for Banglalink AppQuest 2.0.",
       "roles": {
         "lead": "Team lead · Backend and AI",
         "design": "Design and presentation",
@@ -441,7 +441,6 @@
       "disclaimer": "OushodhSathi is a pilot service, not a medical device. It does not give medical advice. Every finding is confirmed by a registered pharmacist or doctor. The demo household is invented.",
       "docs": "Technical docs",
       "design": "Design system",
-      "built": "Built for the International AI Builders Congress 2026 · HealthSphere AI → ChronicCare AI.",
       "product": "Product",
       "clinicians": "For clinicians",
       "trust": "Trust",
