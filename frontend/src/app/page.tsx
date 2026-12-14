@@ -401,7 +401,6 @@ export default async function Landing() {
             <Image src="/brand/oushodhsathi-logo-horizontal-light.svg" alt="OushodhSathi · ওষুধসাথী" width={220} height={51} unoptimized className="brand-on-light h-auto w-[220px]" />
             <Image src="/brand/oushodhsathi-logo-horizontal-dark.svg" alt="OushodhSathi · ওষুধসাথী" width={220} height={51} unoptimized className="brand-on-dark h-auto w-[220px]" />
             <p className="mt-4 text-[15px] text-ink-soft">{t("footer.disclaimer")}</p>
-            <p className="mt-3 text-[15px] text-ink-faint">{t("footer.built")}</p>
           </div>
           <FooterCol title={t("footer.product")} links={[
             ["#how", t("footer.how")], [demo, t("footer.demo")], ["/start", t("footer.start")],
