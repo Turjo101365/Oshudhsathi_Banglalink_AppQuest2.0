@@ -96,8 +96,7 @@ bodlaben na"* (do not stop or change any medicine without talking to your doctor
 ### Pre-existing work declaration
 
 AppQuest asks teams to declare anything built before the hackathon. **The OushodhSathi core was built
-earlier by this team for the International AI Builders Congress 2026** (HealthSphere AI → ChronicCare AI) and
-is imported unchanged in the first commit of this repository (from
+earlier by this team, before AppQuest 2.0,** and is imported unchanged in the first commit of this repository (from
 [ProttoyDip/OushodhSathi-](https://github.com/ProttoyDip/OushodhSathi-)): photo reading, brand-to-generic
 matching, the rules engine, pharmacist review, the family app, passport, the Sathi helper, the evaluation and
 their docs.
@@ -294,9 +293,8 @@ household and its phone numbers are invented.
 
 ## Acknowledgements
 
-Built for **Banglalink AppQuest 2.0** on **Banglalink Applink**, on top of OushodhSathi, first built for the
-**International AI Builders Congress 2026** (HealthSphere AI → ChronicCare AI) with thanks to **CloudCamp
-Bangladesh** and **Daffodil International University**.
+Built for **Banglalink AppQuest 2.0** on **Banglalink Applink**, on top of the OushodhSathi core this team built
+earlier (see the [pre-existing work declaration](#pre-existing-work-declaration)).
 
 More: [Applink layer](docs/APPLINK.md) · [MCP server](mcp/README.md) · [contributing](CONTRIBUTING.md) · [security](SECURITY.md).
 
