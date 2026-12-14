@@ -130,8 +130,8 @@ export function FeaturePhone({
 
   return (
     <figure className="mx-auto w-full max-w-[320px]">
-      <div className="rounded-[36px] border border-rule-strong bg-[#1b1f2e] p-3 shadow-soft">
-        <div className="flex items-center justify-between px-3 pb-2 pt-1 text-[12px] font-medium text-[#c9d0f0]">
+      <div className="rounded-[36px] border border-rule-strong bg-paper-raised p-3 shadow-soft">
+        <div className="flex items-center justify-between px-3 pb-2 pt-1 text-[12px] font-medium text-ink-soft">
           <span>{t("carrier")}</span>
           <span className="font-mono" translate="no">{phone.replace(/^\+88/, "")}</span>
         </div>
@@ -191,7 +191,7 @@ export function FeaturePhone({
           )}
           {mode === "full" ? (
             <button type="button" onClick={() => setScreen(screen === "sms" ? "home" : "sms")}
-              className="press inline-flex h-11 items-center justify-center gap-1 rounded-full bg-white/10 text-[13px] text-[#f2f4f8]">
+              className="press inline-flex h-11 items-center justify-center gap-1 rounded-full border border-rule bg-paper-sunk text-[13px] text-ink">
               <MessageSquare aria-hidden size={16} /> {screen === "sms" ? t("dialer") : t("messages")}
             </button>
           ) : <span />}
@@ -204,7 +204,7 @@ export function FeaturePhone({
         <div className="mt-2 grid grid-cols-3 gap-2">
           {KEYS.map((k) => (
             <button key={k} type="button" onClick={() => press(k)}
-              className="press h-11 rounded-xl bg-white/10 text-[19px] font-semibold text-[#f2f4f8] hover:bg-white/15">{k}</button>
+              className="press h-11 rounded-xl border border-rule bg-paper-sunk text-[19px] font-semibold text-ink hover:bg-paper">{k}</button>
           ))}
         </div>
       </div>
