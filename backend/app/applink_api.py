@@ -6,6 +6,7 @@
   simulator         /applink/sim/* (the /phone page; the demo household, or a household you can open)
   family app        /patients/{pid}/applink/* (numbers, Family Plan, payments)
   logins            /auth/otp/* (phone-number login and link recovery), /reviewer/otp/* (pharmacist 2-step)
+  setup             /applink/outbound-ip (admin): the server's outgoing IPs, for Applink's host address field
 """
 from __future__ import annotations
 
@@ -556,3 +557,25 @@ def reviewer_otp_verify(body: OtpIn, x_reviewer_token: str | None = Header(defau
 
 
 __all__ = ["router", "otp_required", "session_reviewer", "_reviewer_from_token", "Request"]
+
+
+IP_ECHO = "https://api.ipify.org"
+
+
+@router.get("/applink/outbound-ip", dependencies=[Depends(require_admin)])
+def outbound_ip(tries: int = Query(default=12, ge=1, le=30)) -> dict:
+    """The public IPs this server's outgoing requests come from, for the host address Applink asks for when
+    the app is created. A host can use a few outgoing IPs, so ask several times and list each one seen."""
+    import httpx
+
+    seen: set[str] = set()
+    for _ in range(tries):
+        try:
+            r = httpx.get(IP_ECHO, timeout=5)
+            if r.status_code == 200 and r.text.strip():
+                seen.add(r.text.strip())
+        except httpx.HTTPError:
+            continue
+    if not seen:
+        raise HTTPException(502, "Could not reach the IP echo service")
+    return {"ips": sorted(seen), "tries": tries}

@@ -1,7 +1,7 @@
 # API reference
 
 Generated from the FastAPI app by [`backend/scripts/gen_docs.py`](../backend/scripts/gen_docs.py); do not edit by hand.
-124 endpoints.
+125 endpoints.
 
 The interactive version with request and response schemas runs at `/docs` on the API (for example http://localhost:8000/docs).
 
@@ -199,6 +199,7 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/applink/sim/reset` | public |  |
 | `POST` | `/auth/otp/request` | public | The same answer for every number, so this cannot be used to learn which numbers use the service. |
 | `POST` | `/auth/otp/verify` | public | A verified number opens every household it is linked to (a caregiver may care for two parents). |
+| `GET` | `/applink/outbound-ip` | admin token | The public IPs this server's outgoing requests come from, for the host address Applink asks for when the app is created. |
 
 ## Other
 
