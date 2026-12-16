@@ -32,6 +32,11 @@ def sms_keyword() -> str:
     return env("APPLINK_SMS_KEYWORD", "SATHI")
 
 
+def sms_short_code() -> str:
+    """The shared Applink SMS short code: an SMS reaches us only when it starts with the keyword."""
+    return env("APPLINK_SMS_SHORT_CODE", "21213")
+
+
 def price(name: str, default: str) -> str:
     return env(f"APPLINK_PRICE_{name.upper()}", default)
 

@@ -11,7 +11,7 @@ Nothing here tells anyone to stop, start, skip or change a medicine.
 """
 from __future__ import annotations
 
-from .config import ussd_code
+from .config import sms_keyword, sms_short_code, ussd_code
 
 SAFETY = "Daktar er sathe kotha na bole kono oshudh bondho ba bodlaben na."
 SLOT_BN = {"morning": "Sokal", "noon": "Dupur", "night": "Rat"}
@@ -20,6 +20,15 @@ BRAND = "OushodhSathi"
 
 def dial() -> str:
     return f"Dekhte {ussd_code()} dial korun."
+
+
+def cmd(word: str) -> str:
+    """How to send a command: the short code is shared, so every SMS starts with our keyword."""
+    return f"{sms_keyword()} {word}"
+
+
+def answer() -> str:
+    return f"Kheye thakle {cmd('1')}, na khele {cmd('2')} likhe {sms_short_code()} e pathan."
 
 
 # ---- USSD ------------------------------------------------------------------------------------------
@@ -147,8 +156,8 @@ def buy_clear(generic: str) -> str:
 
 def reminder(slot: str, names: list[str] | None = None) -> str:
     if names:  # detailed reminders: only after the older person turned them on (OTP-verified)
-        return f"{BRAND}: {SLOT_BN[slot]} er oshudh: {', '.join(names)}. Kheye thakle 1, na khele 2 reply korun."
-    return f"{BRAND}: {SLOT_BN[slot]} er oshudher somoy. Kheye thakle 1, na khele 2 reply korun. {dial()}"
+        return f"{BRAND}: {SLOT_BN[slot]} er oshudh: {', '.join(names)}. {answer()}"
+    return f"{BRAND}: {SLOT_BN[slot]} er oshudher somoy. {answer()} {dial()}"
 
 
 def reply_recorded(status: str) -> str:
@@ -186,8 +195,8 @@ def caregiver_consent(label: str | None) -> str:
 
 
 def help_text() -> str:
-    return (f"{BRAND}: 1/2 = dose kheyechi/khaini. Oshudher naam (jemon ACE) = kenar age check. "
-            f"BP 150 90 = BP likhun. STOP = Family Plan bondho. {ussd_code()} = menu.")
+    return (f"{BRAND}: {sms_short_code()} e pathan: {cmd('1')}/{cmd('2')} = kheyechi/khaini. "
+            f"{cmd('ACE')} = kenar age check. {cmd('BP 150 90')} = BP. {ussd_code()} = menu.")
 
 
 def not_linked_sms() -> str:
