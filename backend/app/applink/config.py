@@ -28,6 +28,12 @@ def ussd_code() -> str:
     return env("APPLINK_USSD_CODE", "*213*68#")
 
 
+def ussd_enabled() -> bool:
+    """Whether the app has a live USSD code on Applink. Off by default: SMS then points to the family app
+    instead of a code that would not answer. The /phone simulator keeps its USSD menu either way."""
+    return env("APPLINK_USSD_ENABLED", "").lower() in ("1", "true", "yes")
+
+
 def sms_keyword() -> str:
     return env("APPLINK_SMS_KEYWORD", "SATHI")
 

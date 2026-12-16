@@ -338,3 +338,16 @@ def test_outbound_ip_admin_only(client, monkeypatch):
     assert client.get("/applink/outbound-ip").status_code in (401, 403)
     r = client.get("/applink/outbound-ip?tries=3", headers={"X-Admin-Token": "adm"})
     assert r.status_code == 200 and r.json()["ips"] == ["203.0.113.7"]
+
+
+def test_sms_mentions_ussd_only_when_live(monkeypatch):
+    from app.applink import texts
+
+    sms = lambda: [texts.reminder("morning"), texts.missed_alert(2), texts.new_finding(), texts.refill(5),
+                   texts.expiry(2), texts.help_text()]
+    monkeypatch.delenv("APPLINK_USSD_ENABLED", raising=False)
+    assert all("*213*" not in t and "app e dekhun" in t for t in sms()[:5])
+    assert "*213*" not in sms()[5]
+    assert all(len(t) <= 160 and t.isascii() for t in sms())
+    monkeypatch.setenv("APPLINK_USSD_ENABLED", "1")
+    assert all("*213*" in t for t in sms())
