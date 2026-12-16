@@ -118,6 +118,7 @@ Settings marked **secret** are keys or tokens: keep them out of the repository, 
 | `APPLINK_MODE` | unset | "simulator" forces the simulator even with credentials |
 | `APPLINK_USSD_CODE` | unset | the code families dial (default *213*68#) |
 | `APPLINK_SMS_KEYWORD` (secret) | unset | the SMS keyword Applink routes to this app (default SATHI) |
+| `APPLINK_SMS_SHORT_CODE` | unset | the shared SMS short code people text the keyword to (default 21213) |
 | `APPLINK_WEBHOOK_TOKEN` (secret) | unset | optional secret; add ?token=... to the receive URLs you register with Applink |
 | `APPLINK_CRON_TOKEN` (secret) | unset | secret for POST /applink/run-due (an outside scheduler pings it) |
 | `APPLINK_SCHEDULER` | unset | 1 = run reminders and alerts in-process every 5 minutes |
