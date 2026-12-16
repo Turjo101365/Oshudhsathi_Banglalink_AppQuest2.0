@@ -11,7 +11,7 @@ Nothing here tells anyone to stop, start, skip or change a medicine.
 """
 from __future__ import annotations
 
-from .config import sms_keyword, sms_short_code, ussd_code
+from .config import sms_keyword, sms_short_code, ussd_code, ussd_enabled
 
 SAFETY = "Daktar er sathe kotha na bole kono oshudh bondho ba bodlaben na."
 SLOT_BN = {"morning": "Sokal", "noon": "Dupur", "night": "Rat"}
@@ -19,7 +19,8 @@ BRAND = "OushodhSathi"
 
 
 def dial() -> str:
-    return f"Dekhte {ussd_code()} dial korun."
+    """Where to see the details: the USSD menu when it is live, otherwise the family app."""
+    return f"Dekhte {ussd_code()} dial korun." if ussd_enabled() else "Bistarito app e dekhun."
 
 
 def cmd(word: str) -> str:
@@ -196,7 +197,8 @@ def caregiver_consent(label: str | None) -> str:
 
 def help_text() -> str:
     return (f"{BRAND}: {sms_short_code()} e pathan: {cmd('1')}/{cmd('2')} = kheyechi/khaini. "
-            f"{cmd('ACE')} = kenar age check. {cmd('BP 150 90')} = BP. {ussd_code()} = menu.")
+            f"{cmd('ACE')} = kenar age check. {cmd('BP 150 90')} = BP."
+            + (f" {ussd_code()} = menu." if ussd_enabled() else ""))
 
 
 def not_linked_sms() -> str:
