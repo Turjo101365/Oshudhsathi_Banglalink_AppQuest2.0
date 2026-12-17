@@ -19,6 +19,7 @@ export function PhoneDemo() {
   const t = useTranslations("applink.demo");
   const status = useApi(() => api.applinkStatus(), []);
   const pid = status.data?.demo_patient_id ?? null;
+  const kw = (status.data?.sms_keyword ?? "SATHI").toUpperCase();
   const [tick, setTick] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,7 +46,7 @@ export function PhoneDemo() {
         <h1 className="mt-2 max-w-[22ch] font-display text-[clamp(34px,4.6vw,56px)] leading-[1.06] text-ink">{t("title")}</h1>
         <p className="mt-4 max-w-[68ch] text-lg text-ink-soft">{t("body")}</p>
         <ul className="mt-5 flex flex-wrap gap-2 text-[14px] font-semibold">
-          {["USSD", "SMS", "OTP", "Subscription", "CaaS"].map((a) => (
+          {["SMS", "Subscription", "CaaS"].map((a) => (
             <li key={a} className="rounded-chip border border-neel/40 bg-neel-tint px-3 py-1 text-neel">{a}</li>
           ))}
           <li className={cx("rounded-chip border px-3 py-1", status.data?.mode === "live" ? "border-green text-green" : "border-rule text-ink-soft")}>
@@ -58,19 +59,19 @@ export function PhoneDemo() {
           <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
             <section aria-labelledby="elder-h">
               <h2 id="elder-h" className="mb-3 text-xl font-semibold text-ink">{t("elderTitle")}</h2>
-              <FeaturePhone phone={ELDER} owner={t("elderOwner")} ussdCode={status.data.ussd_code}
-                quick={["1", "2", "ACE", "Seclo", "BP 150 90", "HELP"]} onActivity={bump} />
+              <FeaturePhone phone={ELDER} owner={t("elderOwner")} mode="sms" to={status.data.sms_short_code ?? "21213"}
+                quick={[`${kw} 1`, `${kw} 2`, `${kw} ACE`, `${kw} SECLO`, `${kw} BP 150 90`, `${kw} HELP`]} onActivity={bump} />
               <ol className="mt-5 grid gap-2 text-[15px] text-ink-soft">
                 {(["try1", "try2", "try3", "try4"] as const).map((k, i) => (
-                  <li key={k} className="flex gap-2"><span className="font-semibold text-neel">{i + 1}.</span> {t(k, { code: status.data!.ussd_code })}</li>
+                  <li key={k} className="flex gap-2"><span className="font-semibold text-neel">{i + 1}.</span> {t(k, { kw, short: status.data!.sms_short_code ?? "21213" })}</li>
                 ))}
               </ol>
             </section>
 
             <section aria-labelledby="carer-h">
               <h2 id="carer-h" className="mb-3 text-xl font-semibold text-ink">{t("carerTitle")}</h2>
-              <FeaturePhone phone={CARER} owner={t("carerOwner")} ussdCode={status.data.ussd_code} mode="sms"
-                quick={["STOP", "START", "HELP"]} onActivity={bump} />
+              <FeaturePhone phone={CARER} owner={t("carerOwner")} mode="sms" to={status.data.sms_short_code ?? "21213"}
+                quick={[`${kw} STOP`, `${kw} START`, `${kw} HELP`]} onActivity={bump} />
               <p className="mt-5 flex gap-2 text-[15px] text-ink-soft">
                 <ShieldCheck aria-hidden size={18} className="mt-0.5 shrink-0 text-neel" /> {t("privacy")}
               </p>
@@ -138,8 +139,8 @@ export function PhoneDemo() {
 
         <section aria-labelledby="how-h" className="mt-16 border-t border-rule pt-10">
           <h2 id="how-h" className="font-display text-[32px] text-ink">{t("howTitle")}</h2>
-          <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-            {(["ussd", "sms", "otp", "sub", "caas"] as const).map((k) => (
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {(["sms", "sub", "caas"] as const).map((k) => (
               <div key={k} className="rounded-card border border-rule bg-paper p-4">
                 <p className="font-mono text-[13px] font-semibold uppercase text-neel">{t(`api.${k}.name`)}</p>
                 <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{t(`api.${k}.body`)}</p>

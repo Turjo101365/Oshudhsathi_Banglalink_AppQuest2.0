@@ -61,7 +61,7 @@ def applink_status(store: Store = Depends(get_store)) -> dict:
     """Which mode the layer runs in. Never the credentials."""
     from .demo_seed import demo_patient_id
     return {"demo_patient_id": demo_patient_id(store),"mode": "live" if config.live() else "simulator", "ussd_code": config.ussd_code(),
-            "sms_keyword": config.sms_keyword(), "family_plan": config.FAMILY_PLAN_TEXT,
+            "sms_keyword": config.sms_keyword(), "sms_short_code": config.sms_short_code(), "family_plan": config.FAMILY_PLAN_TEXT,
             "prices": {k: config.price(k, v) for k, v in config.PRICES.items()},
             "reminder_times": config.REMINDER_TIMES, "missed_in_a_row": config.MISSED_IN_A_ROW,
             "apis": list(config.ALL_APIS),
