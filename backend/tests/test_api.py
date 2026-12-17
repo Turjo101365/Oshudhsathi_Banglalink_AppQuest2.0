@@ -166,3 +166,31 @@ def test_editing_an_item_that_was_removed_meanwhile_is_404_not_500(client, store
     monkeypatch.setattr(main_mod, "resolve_brand", slow_resolve)
     r = client.patch(f"/items/{iid}", json={"brand": "Rupadin"})
     assert r.status_code == 404, r.text
+
+
+def test_store_is_built_once_when_a_burst_of_requests_wakes_the_api(monkeypatch, tmp_path):
+    """A cold start gets many requests at once; they must share one Store, not each build their own
+    (that ran the 512 MB Render instance out of memory)."""
+    import threading
+    import time
+
+    from app import main
+    from app.store import Store
+
+    built = []
+
+    def slow_open():
+        built.append(1)
+        time.sleep(0.05)
+        return Store(tmp_path / "burst.db")
+
+    monkeypatch.setattr(main, "_store", None)
+    monkeypatch.setattr(main, "_open_store", slow_open)
+    got = []
+    threads = [threading.Thread(target=lambda: got.append(main.get_store())) for _ in range(20)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(built) == 1
+    assert len(got) == 20 and all(s is got[0] for s in got)
