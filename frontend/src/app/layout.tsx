@@ -66,14 +66,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f4f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0e1c" },
-  ],
+  themeColor: "#f2f4f8",
 };
 
-// Runs before paint: ?theme=light|dark (used for screenshots) or the saved choice.
-const themeScript = `(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q||localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}}catch(e){}})();`;
+// Runs before paint: ?theme=light|dark (used for screenshots) or the saved choice. Light unless the person
+// picked dark, or picked "same as my phone" (then the device setting decides).
+const themeScript = `(function(){var t='light';try{var q=new URLSearchParams(location.search).get('theme');t=q||localStorage.getItem('theme')||'light'}catch(e){}if(t!=='system'){document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light')}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();

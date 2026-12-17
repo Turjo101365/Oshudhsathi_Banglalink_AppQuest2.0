@@ -15,9 +15,9 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"] as con
 /** A basic (non-smartphone) handset: dial the USSD code for the menu, or text the service.
  * Every screen comes from the real backend (app/applink): the same code serves live Applink webhooks. */
 export function FeaturePhone({
-  phone, owner, ussdCode, mode = "full", quick = [], onActivity, poll = 2500,
+  phone, owner, ussdCode = "", to, mode = "full", quick = [], onActivity, poll = 2500,
 }: {
-  phone: string; owner: string; ussdCode: string; mode?: "full" | "sms"; quick?: string[];
+  phone: string; owner: string; ussdCode?: string; to?: string; mode?: "full" | "sms"; quick?: string[];
   onActivity?: () => void; poll?: number;
 }) {
   const t = useTranslations("applink.phone");
@@ -138,7 +138,7 @@ export function FeaturePhone({
         {/* the screen */}
         <div className="flex h-[300px] flex-col overflow-hidden rounded-[14px] border border-black/30 bg-[#dfe8d8] font-mono text-[14px] leading-snug text-[#1d2a1a] dark:bg-[#cdd8c4]">
           <div className="flex items-center justify-between border-b border-black/10 px-3 py-1.5 text-[11px] uppercase tracking-wide">
-            <span>{screen === "ussd" ? "USSD" : screen === "sms" ? t("messages") : t("home")}</span>
+            <span>{screen === "ussd" ? "USSD" : screen === "sms" ? (to ? t("messagesTo", { to }) : t("messages")) : t("home")}</span>
             {mode === "full" && screen !== "sms" && unread > 0 && (
               <button type="button" onClick={() => setScreen("sms")} className="rounded bg-[#1d2a1a] px-1.5 text-[#dfe8d8]">
                 ✉ {unread}

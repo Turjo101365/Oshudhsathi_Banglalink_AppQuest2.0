@@ -38,12 +38,12 @@ type Mode = "system" | "light" | "dark";
 
 export function ThemeToggle({ className }: { className?: string }) {
   const t = useTranslations("common");
-  const [mode, setMode] = useState<Mode>("system");
+  const [mode, setMode] = useState<Mode>("light");
   useEffect(() => {
     const saved = document.documentElement.getAttribute("data-theme");
-    if (saved === "light" || saved === "dark") setMode(saved);
+    setMode(saved === "light" || saved === "dark" ? saved : "system");
   }, []);
-  const next: Record<Mode, Mode> = { system: "light", light: "dark", dark: "system" };
+  const next: Record<Mode, Mode> = { light: "dark", dark: "system", system: "light" };
   const Icon = mode === "light" ? Sun : mode === "dark" ? Moon : Monitor;
   const label = { system: t("themeSystem"), light: t("themeLight"), dark: t("themeDark") }[mode];
   return (
@@ -55,13 +55,9 @@ export function ThemeToggle({ className }: { className?: string }) {
         const m = next[mode];
         setMode(m);
         try {
-          if (m === "system") {
-            document.documentElement.removeAttribute("data-theme");
-            localStorage.removeItem("theme");
-          } else {
-            document.documentElement.setAttribute("data-theme", m);
-            localStorage.setItem("theme", m);
-          }
+          if (m === "system") document.documentElement.removeAttribute("data-theme");
+          else document.documentElement.setAttribute("data-theme", m);
+          localStorage.setItem("theme", m);
         } catch {}
       }}
       className={cx(

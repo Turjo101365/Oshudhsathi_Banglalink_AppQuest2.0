@@ -541,7 +541,7 @@ export interface AdherenceSummary {
 
 // ---- Banglalink Applink layer (USSD, SMS, OTP, Subscription, CaaS) -------------------------------
 export type ApplinkStatus = {
-  mode: "live" | "simulator"; ussd_code: string; sms_keyword: string; family_plan: { bn: string; en: string };
+  mode: "live" | "simulator"; ussd_code: string; sms_keyword: string; sms_short_code?: string; family_plan: { bn: string; en: string };
   prices: { review: string; passport_card: string }; reminder_times: Record<Slot, string>; missed_in_a_row: number;
   apis: string[]; demo_patient_id: number | null;
   api_modes?: Record<string, "applink" | "simulator">; otp_via?: string; ussd_enabled?: boolean;

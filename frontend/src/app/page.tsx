@@ -155,7 +155,7 @@ export default async function Landing() {
             </div>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {(["ussd", "sms", "otp", "plan"] as const).map((k) => (
+            {(["reply", "sms", "otp", "plan"] as const).map((k) => (
               <li key={k} className="min-w-0 rounded-card border border-rule bg-paper p-4">
                 <p className="text-[17px] font-semibold text-ink">{t(`anyPhone.items.${k}.title`)}</p>
                 <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{t(`anyPhone.items.${k}.body`)}</p>

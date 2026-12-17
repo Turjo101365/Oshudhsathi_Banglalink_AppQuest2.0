@@ -108,7 +108,7 @@
     "settings": "Settings and privacy",
     "settingsHint": "Email, private link, download or delete",
     "phones": "Phones and Family Plan",
-    "phonesHint": "Basic-phone USSD and SMS, reminders, caregiver alerts"
+    "phonesHint": "SMS on a basic phone, reminders, caregiver alerts"
   },
   "scan": {
     "title": "Photograph the medicines",
@@ -609,21 +609,21 @@
     "anyPhone": {
       "eyebrow": "Banglalink AppQuest 2.0 · Applink",
       "title": "Now on any phone, not only smartphones.",
-      "accent": "বাটন ফোনেও চলে: USSD আর SMS দিয়ে।",
-      "body": "An older person does not need a smartphone. Dial the USSD code for today’s medicines and the daily check-in, text a brand name before buying it, and the family hears by SMS when two doses are missed in a row. A smartphone is needed only to photograph the medicines.",
+      "accent": "বাটন ফোনেও চলে, শুধু SMS দিয়ে।",
+      "body": "An older person does not need a smartphone. Reply 1 or 2 to a dose reminder by SMS, text a brand name before buying it, and the family hears by SMS when two doses are missed in a row. A smartphone is needed only to photograph the medicines.",
       "cta": "Try it on a basic phone",
       "login": "Log in with your phone number",
       "items": {
-        "ussd": {
-          "title": "USSD menu",
-          "body": "Today’s medicines, the 1-2-9 check-in, a check before buying, and blood pressure, on any handset."
+        "reply": {
+          "title": "Answer by SMS",
+          "body": "SATHI 1 or SATHI 2 for the dose check-in, SATHI and a brand name before buying, SATHI BP 150 90, to 21213 from any handset."
         },
         "sms": {
           "title": "SMS reminders and alerts",
           "body": "Dose reminders, a caregiver alert after two missed doses, refill and expiry notes, a weekly summary. No medicine names."
         },
         "otp": {
-          "title": "OTP login and consent",
+          "title": "Login and consent codes",
           "body": "Log in with a phone number instead of a private link. A caregiver is linked only with the older person’s code."
         },
         "plan": {
@@ -1739,23 +1739,24 @@
       "back": "Back or hang up",
       "typeSms": "Type an SMS to the service",
       "typeCode": "Type {code} for me",
-      "dialHint": "Dial a USSD code such as {code}, then press the green key."
+      "dialHint": "Dial a USSD code such as {code}, then press the green key.",
+      "messagesTo": "Messages · {to}"
     },
     "demo": {
       "eyebrow": "Banglalink AppQuest 2.0 · Applink layer",
       "title": "Sathi on any phone",
-      "body": "The invented demo household on two basic phones. Every screen and SMS below comes from the real backend, the same code that answers Applink’s USSD and SMS webhooks. Nothing is sent to a real number.",
+      "body": "The invented demo household on two basic phones. Every SMS below comes from the real backend, the same code that answers Applink’s SMS webhook. Nothing is sent to a real number.",
       "modeLive": "Applink: live",
       "modeSim": "Applink: simulator",
       "elderTitle": "Rahima’s basic phone",
-      "elderOwner": "Rahima Begum, 68 (invented) · USSD + SMS",
-      "try1": "Press “Type {code} for me”, then the green key: the menu opens.",
-      "try2": "Press 1 then Send: today’s medicines. 2: the check-in.",
-      "try3": "Open Messages and send ACE: Napa (paracetamol) is already on her list.",
-      "try4": "Send 2 after two reminders: her daughter gets an alert.",
+      "elderOwner": "Rahima Begum, 68 (invented) · SMS only",
+      "try1": "Press “{kw} HELP”: the service texts back what it understands.",
+      "try2": "Press a reminder time on the demo clock, then “{kw} 1” (taken) or “{kw} 2” (not taken).",
+      "try3": "Send “{kw} ACE”: Napa (paracetamol) is already on her list, so the reply warns her.",
+      "try4": "Send “{kw} 2” after two reminders: her daughter gets an alert.",
       "carerTitle": "Her daughter’s phone",
       "carerOwner": "Nusrat, caregiver (invented) · pays the Family Plan",
-      "privacy": "Messages the service starts never name a medicine or an illness: a family phone is often shared. Details are on the USSD screen or in the app.",
+      "privacy": "Messages the service starts never name a medicine or an illness: a family phone is often shared. Details are in the app.",
       "clockTitle": "Demo clock",
       "clockBody": "Reminders go out at the times the pharmacist approved. Jump the clock instead of waiting.",
       "remind": {
@@ -1779,7 +1780,7 @@
       "colKind": "What",
       "colTo": "To",
       "colCode": "Status",
-      "logEmpty": "No calls yet. Dial the code or send an SMS.",
+      "logEmpty": "No calls yet. Send an SMS.",
       "howTitle": "Where each Applink API is used",
       "api": {
         "ussd": {
@@ -1788,7 +1789,7 @@
         },
         "sms": {
           "name": "SMS",
-          "body": "Dose reminders and 1 / 2 replies, missed-dose alerts, “a confirmed finding is waiting”, refill and expiry notes, weekly summary, ACE-style brand checks, BP 150 90."
+          "body": "Dose reminders and 1 / 2 replies, missed-dose alerts, “a confirmed finding is waiting”, refill and expiry notes, weekly summary, brand checks before buying, BP, and the login and consent codes."
         },
         "otp": {
           "name": "OTP",
@@ -1877,7 +1878,7 @@
         "f2": "An SMS to caregivers after two missed doses in a row",
         "f3": "Refill and expiry reminders",
         "f4": "A weekly SMS summary",
-        "free": "Always free: the USSD menu, the check before buying, emergency alerts and “a confirmed finding is waiting”.",
+        "free": "Always free: the SMS check before buying, emergency alerts and “a confirmed finding is waiting”.",
         "on": "On. Paid from {phone}.",
         "turnOff": "Turn off the Family Plan",
         "needNumber": "Link a number first.",
