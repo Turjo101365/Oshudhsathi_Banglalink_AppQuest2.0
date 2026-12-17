@@ -2,8 +2,10 @@
 
 It explains and retrieves; it never decides. rules.py does not import it, and run_rules gives the same
 flags with or without it (tested). Uses NetworkX in memory (no graph database: the graph is a few
-hundred nodes, rebuilt from the CSVs in well under a second, and free hosting has no room for Neo4j).
-A snapshot is persisted to kg_nodes / kg_edges (Postgres or SQLite) so it can be inspected and exported.
+hundred nodes from the curated seed, ~15,000 with data/brands_full.csv, rebuilt from the CSVs in about a
+second, and free hosting has no room for Neo4j). It is built once per process, under a lock.
+A snapshot is persisted to kg_nodes / kg_edges (Postgres or SQLite) so it can be inspected and exported;
+it is rewritten only when the graph's fingerprint (kg_meta) changes.
 
 Nodes  Brand, Generic, DrugClass, ClassGroup, Interaction, BeersRule, AcbScore, AwareGroup, RenalRule, Source
 Edges  Brand-CONTAINS->Generic (a combination brand has several), Generic-IN_CLASS->DrugClass,
@@ -14,8 +16,9 @@ Every edge also carries a `source` attribute naming the table row it came from.
 """
 from __future__ import annotations
 
+import hashlib
 import json
-from functools import lru_cache
+import threading
 
 import networkx as nx
 
@@ -114,9 +117,19 @@ def build_graph() -> nx.MultiDiGraph:
     return g
 
 
-@lru_cache(maxsize=1)
+_graph: nx.MultiDiGraph | None = None
+_graph_lock = threading.Lock()
+
+
 def graph() -> nx.MultiDiGraph:
-    return build_graph()
+    """The graph, built once per process. Locked so that concurrent first callers (a burst of requests on a
+    cold start) wait for one build instead of each building their own copy."""
+    global _graph
+    if _graph is None:
+        with _graph_lock:
+            if _graph is None:
+                _graph = build_graph()
+    return _graph
 
 
 def counts(g: nx.MultiDiGraph | None = None) -> dict:
@@ -132,26 +145,66 @@ def counts(g: nx.MultiDiGraph | None = None) -> dict:
 
 # ---- persistence ------------------------------------------------------------------------------
 
-def persist(store, g: nx.MultiDiGraph | None = None) -> dict:
-    """Replaces the kg_nodes / kg_edges snapshot (both databases)."""
+def _node_rows(g: nx.MultiDiGraph):
+    for n, d in g.nodes(data=True):
+        yield n, d["type"], d["label"], json.dumps({k: v for k, v in d.items() if k not in ("type", "label")},
+                                                   ensure_ascii=False, default=str)
+
+
+def _edge_rows(g: nx.MultiDiGraph):
+    for a, b, d in g.edges(data=True):
+        yield a, b, d["type"], d["source"], json.dumps({k: v for k, v in d.items() if k not in ("type", "source")},
+                                                       ensure_ascii=False, default=str)
+
+
+class _Replayable:
+    """Iterates a fresh generator each time, so a retried transaction starts from the first statement."""
+
+    def __init__(self, make):
+        self._make = make
+
+    def __iter__(self):
+        return self._make()
+
+
+def fingerprint(g: nx.MultiDiGraph) -> str:
+    """sha256 over every node and edge row, in build order (the build is deterministic)."""
+    h = hashlib.sha256()
+    for row in _node_rows(g):
+        h.update(json.dumps(row, ensure_ascii=False).encode())
+    h.update(b"|edges|")
+    for row in _edge_rows(g):
+        h.update(json.dumps(row, ensure_ascii=False).encode())
+    return h.hexdigest()
+
+
+def persist(store, g: nx.MultiDiGraph | None = None, force: bool = False) -> dict:
+    """Replaces the kg_nodes / kg_edges snapshot (both databases), unless the stored fingerprint shows it is
+    already current. Rows are streamed into the transaction, never collected into one big list."""
     g = g or graph()
+    fp = fingerprint(g)
     store._many([
         ("CREATE TABLE IF NOT EXISTS kg_nodes (id TEXT PRIMARY KEY, type TEXT NOT NULL, label TEXT NOT NULL, "
          "attrs TEXT NOT NULL)", ()),
         ("CREATE TABLE IF NOT EXISTS kg_edges (src TEXT NOT NULL, dst TEXT NOT NULL, type TEXT NOT NULL, "
          "source TEXT NOT NULL, attrs TEXT NOT NULL)", ()),
-        ("DELETE FROM kg_edges", ()),
-        ("DELETE FROM kg_nodes", ()),
+        ("CREATE TABLE IF NOT EXISTS kg_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)", ()),
     ])
-    rows = [("INSERT INTO kg_nodes (id, type, label, attrs) VALUES (?,?,?,?)",
-             (n, d["type"], d["label"], json.dumps({k: v for k, v in d.items() if k not in ("type", "label")},
-                                                   ensure_ascii=False, default=str)))
-            for n, d in g.nodes(data=True)]
-    rows += [("INSERT INTO kg_edges (src, dst, type, source, attrs) VALUES (?,?,?,?,?)",
-              (a, b, d["type"], d["source"], json.dumps({k: v for k, v in d.items() if k not in ("type", "source")},
-                                                        ensure_ascii=False, default=str)))
-             for a, b, d in g.edges(data=True)]
-    store._many(rows)
+    stored = store._all("SELECT value FROM kg_meta WHERE key = ?", ("fingerprint",))
+    if not force and stored and stored[0]["value"] == fp:
+        return counts(g)
+
+    def statements():
+        yield "DELETE FROM kg_edges", ()
+        yield "DELETE FROM kg_nodes", ()
+        for row in _node_rows(g):
+            yield "INSERT INTO kg_nodes (id, type, label, attrs) VALUES (?,?,?,?)", row
+        for row in _edge_rows(g):
+            yield "INSERT INTO kg_edges (src, dst, type, source, attrs) VALUES (?,?,?,?,?)", row
+        yield ("INSERT INTO kg_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+               ("fingerprint", fp))
+
+    store._many(_Replayable(statements))  # re-iterable: _run may retry once after a dropped connection
     return counts(g)
 
 
