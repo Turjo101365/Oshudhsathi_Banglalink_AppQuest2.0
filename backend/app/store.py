@@ -12,6 +12,7 @@ import os
 import secrets
 import sqlite3
 import threading
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -297,8 +298,9 @@ class Store:
     def _all(self, sql: str, args: tuple = ()) -> list[dict]:
         return self._run(lambda: [dict(r) for r in self.db.execute(self._sql(sql), args).fetchall()])
 
-    def _many(self, statements: list[tuple[str, tuple]]) -> None:
-        """Several statements in one transaction."""
+    def _many(self, statements: Iterable[tuple[str, tuple]]) -> None:
+        """Several statements in one transaction. Pass a list, or an iterable that can be iterated again:
+        a retry after a dropped Postgres connection runs them from the start."""
         def go():
             for sql, args in statements:
                 self.db.execute(self._sql(sql), args)

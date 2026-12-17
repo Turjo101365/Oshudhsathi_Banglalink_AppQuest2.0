@@ -7,7 +7,6 @@ import os
 import re
 import threading
 from datetime import date, datetime, timedelta, timezone
-from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
@@ -82,8 +81,26 @@ MAX_PHOTOS = 12
 MAX_PHOTO_BYTES = 12 * 1024 * 1024
 
 
-@lru_cache(maxsize=1)
+_store: Store | None = None
+_store_lock = threading.Lock()
+
+
 def get_store() -> Store:
+    """The one Store for this process, built on first use.
+
+    Built under a lock: when a sleeping free instance wakes, a burst of requests (the /phone demo polls
+    several endpoints every few seconds) reaches FastAPI's thread pool at once. An unlocked cache let each
+    of them build its own Store, vector index and knowledge-graph snapshot in parallel, which ran the
+    512 MB instance out of memory (Render OOM kills on 17 Dec 2026) and logged "database is locked"."""
+    global _store
+    if _store is None:
+        with _store_lock:
+            if _store is None:
+                _store = _open_store()
+    return _store
+
+
+def _open_store() -> Store:
     store = Store()
     _load_model_preferences(store)  # the user's chosen AI models survive restarts
     from . import help_vectors

@@ -57,6 +57,41 @@ def test_persist_writes_a_snapshot(store):
     assert store._all("SELECT COUNT(*) AS n FROM kg_edges")[0]["n"] == sum(c["edges"].values())
 
 
+def test_persist_skips_an_unchanged_snapshot_and_rewrites_a_changed_one(store):
+    medgraph.persist(store)
+    store._exec("INSERT INTO kg_nodes (id, type, label, attrs) VALUES ('Marker:x', 'Marker', 'x', '{}')")
+    medgraph.persist(store)  # same fingerprint: left as it is
+    assert store._all("SELECT COUNT(*) AS n FROM kg_nodes WHERE id = 'Marker:x'")[0]["n"] == 1
+    g = medgraph.build_graph()
+    g.add_node("Generic:test-only", type="Generic", label="test-only")
+    c = medgraph.persist(store, g)  # changed graph: replaced
+    assert store._all("SELECT COUNT(*) AS n FROM kg_nodes WHERE id = 'Marker:x'")[0]["n"] == 0
+    assert store._all("SELECT COUNT(*) AS n FROM kg_nodes")[0]["n"] == sum(c["nodes"].values())
+    medgraph.persist(store, force=True)
+    assert store._all("SELECT COUNT(*) AS n FROM kg_nodes WHERE id = 'Generic:test-only'")[0]["n"] == 0
+
+
+def test_graph_is_built_once_under_concurrent_first_calls(monkeypatch):
+    import threading
+    import time
+
+    built = []
+
+    def slow_build():
+        built.append(1)
+        time.sleep(0.05)
+        return medgraph.nx.MultiDiGraph()
+
+    monkeypatch.setattr(medgraph, "_graph", None)
+    monkeypatch.setattr(medgraph, "build_graph", slow_build)
+    threads = [threading.Thread(target=medgraph.graph) for _ in range(20)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(built) == 1
+
+
 # ---- Graph RAG summary ---------------------------------------------------------------------
 
 PATIENT = Patient(id=1, name="Rahima Begum", age=70, created_at="2026-10-01T00:00:00+00:00")
