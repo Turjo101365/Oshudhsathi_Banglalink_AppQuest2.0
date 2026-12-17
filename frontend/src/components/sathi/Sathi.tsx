@@ -129,8 +129,10 @@ function SathiHelper({ pid }: { pid: number | null }) {
   }, []);
   const [greet, setGreet] = useState(false);
   const greetedOnce = useRef(false);
+  // no hello on the phone demo: the bubble would cover the handsets and their instructions
+  const quiet = pathname === "/phone";
   useEffect(() => {
-    if (open) { setGreet(false); return; }
+    if (open || quiet) { setGreet(false); return; }
     const timers: number[] = [];
     const cycle = (wait: number) => {
       timers.push(window.setTimeout(() => {
@@ -142,7 +144,7 @@ function SathiHelper({ pid }: { pid: number | null }) {
     };
     cycle(greetedOnce.current ? GREET_EVERY_MS : GREET_FIRST_MS);
     return () => timers.forEach(clearTimeout);
-  }, [open]);
+  }, [open, quiet]);
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
