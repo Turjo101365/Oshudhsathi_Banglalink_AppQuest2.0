@@ -7,6 +7,7 @@
   family app        /patients/{pid}/applink/* (numbers, Family Plan, payments)
   logins            /auth/otp/* (phone-number login and link recovery), /reviewer/otp/* (pharmacist 2-step)
   setup             /applink/outbound-ip (admin): the server's outgoing IPs, for Applink's host address field
+                    /applink/smoke (admin): a read-only call that checks the credentials and host address
 """
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ def _otp_error(e: OtpFailed) -> HTTPException:
 
 
 def _applink_error(e: ApplinkError) -> HTTPException:
-    return HTTPException(502, f"Applink: {e.detail} ({e.code})")
+    return HTTPException(502, f"{client.HINTS.get(e.code) or 'Applink: ' + e.detail} ({e.code})")
 
 
 def _phone(raw: str) -> str:
@@ -63,7 +64,9 @@ def applink_status(store: Store = Depends(get_store)) -> dict:
             "sms_keyword": config.sms_keyword(), "family_plan": config.FAMILY_PLAN_TEXT,
             "prices": {k: config.price(k, v) for k, v in config.PRICES.items()},
             "reminder_times": config.REMINDER_TIMES, "missed_in_a_row": config.MISSED_IN_A_ROW,
-            "apis": ["sms", "ussd", "otp", "subscription", "caas"]}
+            "apis": list(config.ALL_APIS),
+            "api_modes": {a: client.provider(False, a) for a in config.ALL_APIS},
+            "otp_via": client.otp_provider(), "ussd_enabled": config.ussd_enabled()}
 
 
 # ---- Applink -> us ---------------------------------------------------------------------------------
@@ -251,7 +254,8 @@ def _view(store: Store, pid: int) -> dict:
     by_hash = {s["phone_hash"]: s["status"] for s in subs}
     return {
         "mode": "simulator" if service.simulated(store, pid) else "live",
-        "ussd_code": config.ussd_code(), "sms_keyword": config.sms_keyword(),
+        "ussd_code": config.ussd_code(), "ussd_enabled": config.ussd_enabled(), "sms_keyword": config.sms_keyword(),
+        "sms_short_code": config.sms_short_code(),
         "phones": [{**phonebook.public(p), "plan": by_hash.get(p["phone_hash"])} for p in phones],
         "plan_active": client.plan_active(store, pid),
         "family_plan": config.FAMILY_PLAN_TEXT,
@@ -402,6 +406,19 @@ def family_plan(pid: int, body: PlanIn, store: Store = Depends(get_store)) -> di
     return _view(store, pid)
 
 
+@router.post("/patients/{pid}/applink/plan/refresh", dependencies=[Depends(family_access), Depends(limit_writes)])
+def family_plan_refresh(pid: int, store: Store = Depends(get_store)) -> dict:
+    """Asks Applink again for each number's plan status, in case its notification never reached us."""
+    if not service.simulated(store, pid) and client.provider(False, "subscription") == "applink":
+        known = {r["phone_hash"] for r in client.subscription_rows(store, pid)}
+        for p in (p for p in phonebook.phones(store, pid) if p["phone_hash"] in known):
+            try:
+                client.subscription_lookup(store, phonebook.decrypt(p["phone_enc"]), pid)  # type: ignore[arg-type]
+            except ApplinkError as e:
+                raise _applink_error(e) from None
+    return _view(store, pid)
+
+
 class PaymentIn(BaseModel):
     purpose: Literal["review", "passport_card"]
     phone_id: int
@@ -453,7 +470,7 @@ def login_request(body: LoginStartIn, store: Store = Depends(get_store)) -> dict
     links = phonebook.households_for(store, phone)
     if not links:
         return {"reference": secrets.token_urlsafe(12), "phone": phonebook.masked(phone),
-                "simulated": not config.live(), "provider": client.provider()}
+                "simulated": client.otp_provider() == "simulator", "provider": client.otp_provider()}
     pid = links[0]["patient_id"]
     try:
         return client.otp_request(store, phone, "login", pid, sim=service.simulated(store, pid))
@@ -579,3 +596,10 @@ def outbound_ip(tries: int = Query(default=12, ge=1, le=30)) -> dict:
     if not seen:
         raise HTTPException(502, "Could not reach the IP echo service")
     return {"ips": sorted(seen), "tries": tries}
+
+
+@router.get("/applink/smoke", dependencies=[Depends(require_admin)])
+def smoke() -> dict:
+    """First check once Applink credentials are set: a read-only call that sends and charges nothing.
+    ok=false with E1313 means a wrong id or password; E1303 means the host address on Applink is not this server."""
+    return {**client.smoke(), "live_apis": sorted(config.live_apis())}

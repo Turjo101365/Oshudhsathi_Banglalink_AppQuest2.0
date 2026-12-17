@@ -26,6 +26,35 @@ log = logging.getLogger("oushodh.applink")
 
 SUCCESS = "S1000"
 OTP_SENT = "P1003"
+ALREADY_SUBSCRIBED = "E1351"
+NETWORK = "E_NETWORK"  # no answer from Applink: the outcome is unknown, never "failed"
+
+# What an Applink error means for the person in front of the screen (English / Bangla).
+HINTS = {
+    "E1343": "This number is not on Applink's test list yet / এই নম্বর এখনো অ্যাপলিংকের টেস্ট তালিকায় নেই",
+    "E1326": "Not enough mobile balance / মোবাইলে যথেষ্ট ব্যালান্স নেই",
+    "E1351": "This number already has the Family Plan / এই নম্বরে ফ্যামিলি প্ল্যান আগেই চালু",
+    "E1850": "The code is not right / কোডটি ঠিক নয়",
+    "E1851": "The code expired / কোডের মেয়াদ শেষ",
+    "E1318": "Banglalink is busy; try again in a minute / একটু পরে আবার চেষ্টা করুন",
+    "E1319": "Today's message limit is reached / আজকের সীমা শেষ",
+    "E1603": "Banglalink had a temporary problem; try again / একটু পরে আবার চেষ্টা করুন",
+    NETWORK: "Banglalink did not answer; try again / একটু পরে আবার চেষ্টা করুন",
+}
+# Errors in our own setup, for the admin smoke check. A family never sees these words.
+SETUP_HINTS = {
+    "E1301": "The app is not allowed for this operator",
+    "E1303": "This server's IP is not the host address registered on Applink",
+    "E1309": "This API is not provisioned for the app",
+    "E1313": "Wrong APPLINK_APP_ID or APPLINK_PASSWORD",
+    "E1315": "Wrong URL (check APPLINK_BASE_URL)",
+    "E1328": "The app is not active yet (waiting for approval)",
+    "E1331": "The app is not active yet (waiting for approval)",
+}
+
+
+def hint(code: str) -> str | None:
+    return HINTS.get(code) or SETUP_HINTS.get(code)
 
 
 class ApplinkError(RuntimeError):
@@ -34,8 +63,19 @@ class ApplinkError(RuntimeError):
         self.code, self.detail = code, detail
 
 
-def provider(sim: bool | None = None) -> str:
-    return "simulator" if (sim or not config.live()) else "applink"
+def provider(sim: bool | None = None, api: str | None = None) -> str:
+    """"applink" for a real call; "simulator" for the demo household, without credentials, or for an API
+    our Applink app is not provisioned for (see config.live_apis)."""
+    if sim or not config.live() or (api and not config.api_live(api)):
+        return "simulator"
+    return "applink"
+
+
+def otp_provider() -> str:
+    """How a login code would go out right now (also the answer for numbers we do not know)."""
+    if provider(False, "otp") == "applink":
+        return "applink"
+    return "applink-sms" if provider(False, "sms") == "applink" else "simulator"
 
 
 def _post(path: str, body: dict) -> dict:
@@ -46,7 +86,7 @@ def _post(path: str, body: dict) -> dict:
         data = r.json()
     except (httpx.HTTPError, ValueError) as e:
         log.warning("applink %s failed: %s", path, type(e).__name__)  # never the number or the body
-        raise ApplinkError("E_NETWORK", "Applink could not be reached") from None
+        raise ApplinkError(NETWORK, "Applink could not be reached") from None
     return data if isinstance(data, dict) else {"statusCode": "E_BAD_REPLY", "statusDetail": "Unexpected reply"}
 
 
@@ -69,7 +109,7 @@ def _log(store: Store, api: str, kind: str, prov: str, phone: str | None, body: 
 # ---- SMS ------------------------------------------------------------------------------------------
 
 def send_sms(store: Store, phone: str, message: str, kind: str, pid: int | None = None, sim: bool = False) -> dict:
-    prov = provider(sim)
+    prov = provider(sim, "sms")
     if prov == "simulator":
         _log(store, "sms/send", kind, prov, phone, message, "sent", SUCCESS, pid)
         return {"provider": prov, "statusCode": SUCCESS}
@@ -88,7 +128,7 @@ def send_sms(store: Store, phone: str, message: str, kind: str, pid: int | None 
 def ussd_send(store: Store, phone: str, session_id: str, message: str, final: bool, pid: int | None = None,
               sim: bool = False) -> dict:
     """The reply to a subscriber's USSD step: mt-cont keeps the menu open, mt-fin closes it."""
-    prov = provider(sim)
+    prov = provider(sim, "ussd")
     op = "mt-fin" if final else "mt-cont"
     if prov == "simulator":
         _log(store, "ussd/send", op, prov, phone, message, "sent", SUCCESS, pid)
@@ -111,16 +151,25 @@ def _code_hash(reference: str, code: str) -> str:
 
 def otp_request(store: Store, phone: str, purpose: str, pid: int | None = None, payload: dict | None = None,
                 sim: bool = False) -> dict:
-    """Sends a one-time code to `phone`. Returns our own reference (never Applink's, never the code)."""
-    prov = provider(sim)
+    """Sends a one-time code to `phone`. Returns our own reference (never Applink's, never the code).
+
+    Three ways, same result: the Applink OTP API when it is provisioned; otherwise, with live SMS, our own code
+    in a plain SMS (provider "applink-sms"); otherwise the simulator. Our own codes are kept only as a hash."""
+    prov = provider(sim, "otp")
     reference = secrets.token_urlsafe(12)
     data = dict(payload or {})
     code_hash = None
     if prov == "simulator":
         code = f"{secrets.randbelow(1_000_000):06d}"
         code_hash = _code_hash(reference, code)
-        _log(store, "otp/request", purpose, prov, phone,
-             f"OushodhSathi code: {code}. Kauke ei code diben na. 5 minute er moddhe likhun.", "sent", SUCCESS, pid)
+        text = f"OushodhSathi code: {code}. Kauke ei code diben na. 5 minute er moddhe likhun."
+        if not sim and provider(False, "sms") == "applink":
+            sent = send_sms(store, phone, text, f"otp:{purpose}", pid)
+            if sent.get("error"):
+                raise ApplinkError(str(sent["statusCode"]), str(sent["error"]))
+            prov = "applink-sms"
+        else:
+            _log(store, "otp/request", purpose, prov, phone, text, "sent", SUCCESS, pid)
     else:
         try:
             res = _ok(_post("/otp/request", {"subscriberId": phonebook.tel(phone), "applicationHash": "OushodhSathi",
@@ -161,8 +210,8 @@ def otp_verify(store: Store, reference: str, code: str, purpose: str | None = No
         raise OtpFailed("too_many")
     store._exec("UPDATE applink_otps SET attempts = attempts + 1 WHERE id = ?", (row["id"],))
     payload = json.loads(row["payload"] or "{}")
-    if row["provider"] == "simulator":
-        ok = bool(row["code_hash"]) and hmac.compare_digest(row["code_hash"], _code_hash(reference, code))
+    if row["code_hash"]:  # our own code (simulator, or sent as a plain SMS)
+        ok = hmac.compare_digest(row["code_hash"], _code_hash(reference, code))
     else:
         try:
             _ok(_post("/otp/verify", {"referenceNo": payload.get("provider_ref"), "otp": code.strip()}))
@@ -191,7 +240,7 @@ def _set_subscription(store: Store, phone: str, pid: int | None, status: str, pr
 def subscribe(store: Store, phone: str, pid: int, on: bool, sim: bool = False) -> dict:
     """Applink asks the subscriber to confirm and charges through the operator; its notification
     (POST /applink/subscription/notify) then sets REGISTERED. The simulator registers at once."""
-    prov = provider(sim)
+    prov = provider(sim, "subscription")
     if prov == "simulator":
         status = "REGISTERED" if on else "UNREGISTERED"
         _set_subscription(store, phone, pid, status, prov, "daily")
@@ -200,6 +249,10 @@ def subscribe(store: Store, phone: str, pid: int, on: bool, sim: bool = False) -
     try:
         data = _ok(_post("/subscription/send", {"subscriberId": phonebook.tel(phone), "action": "1" if on else "0"}))
     except ApplinkError as e:
+        if on and e.code == ALREADY_SUBSCRIBED:  # already on the plan: that is what was asked for
+            _set_subscription(store, phone, pid, "REGISTERED", prov, None)
+            _log(store, "subscription/send", "subscribe", prov, phone, None, "sent", e.code, pid)
+            return {"status": "REGISTERED", "provider": prov}
         _log(store, "subscription/send", "subscribe" if on else "unsubscribe", prov, phone, None, "failed", e.code, pid)
         raise
     status = str(data.get("subscriptionStatus") or ("REG_PENDING" if on else "UNREGISTERED"))
@@ -210,6 +263,32 @@ def subscribe(store: Store, phone: str, pid: int, on: bool, sim: bool = False) -
 
 def subscription_notified(store: Store, phone: str, status: str, frequency: str | None) -> None:
     _set_subscription(store, phone, None, status.upper(), "applink", frequency)
+
+
+def subscription_lookup(store: Store, phone: str, pid: int) -> str | None:
+    """Asks Applink for one number's plan status (getSubscriberChargingInfo) and stores it, in case a
+    notification was missed. Returns the status, or None when Applink did not say."""
+    data = _ok(_post("/subscription/getSubscriberChargingInfo", {"subscriberIds": [phonebook.tel(phone)]}))
+    # Live Applink answers "subscriberInfo"; the published spec says "destinationResponses".
+    rows = data.get("subscriberInfo") or data.get("destinationResponses") or data.get("subscriberChargingInfo") or []
+    for r in rows if isinstance(rows, list) else []:
+        status = str((r or {}).get("subscriptionStatus") or "").upper()
+        if status:
+            _set_subscription(store, phone, pid, status, "applink", None)
+            return status
+    return None
+
+
+def smoke() -> dict:
+    """The admin's first check once credentials are set: subscription/query-base needs no number and charges
+    nothing. E1313 = wrong id or password, E1303 = this server's IP is not the registered host address."""
+    if not config.live():
+        return {"ok": False, "statusCode": None, "hint": "No APPLINK_APP_ID / APPLINK_PASSWORD (simulator)"}
+    try:
+        data = _ok(_post("/subscription/query-base", {}))
+    except ApplinkError as e:
+        return {"ok": False, "statusCode": e.code, "hint": hint(e.code) or e.detail}
+    return {"ok": True, "statusCode": data.get("statusCode"), "base_size": data.get("baseSize")}
 
 
 def subscription_rows(store: Store, pid: int) -> list[dict]:
@@ -224,7 +303,7 @@ def plan_active(store: Store, pid: int) -> bool:
 
 def caas_debit(store: Store, pid: int, phone: str, purpose: str, amount: str, sim: bool = False) -> dict:
     """Starts an OTP-authorised charge to the subscriber's mobile balance."""
-    prov = provider(sim)
+    prov = provider(sim, "caas")
     ext = f"OS{pid}-{secrets.token_hex(6)}"
     ts = now()
     ref = None
@@ -269,6 +348,10 @@ def caas_verify(store: Store, payment: dict, code: str) -> dict:
             data = _ok(_post("/caas/otp/verify", {"referenceNo": payment["reference_no"], "otp": code.strip(),
                                                   "sourceAddress": phonebook.tel(phone or "")}))
         except ApplinkError as e:
+            if e.code == NETWORK:  # the charge may have gone through: wait for Applink's notification, never re-ask
+                store._exec("UPDATE applink_payments SET status = 'checking', updated_at = ? WHERE id = ?", (now(), payment["id"]))
+                _log(store, "caas/otp/verify", payment["purpose"], "applink", phone, None, "checking", e.code, payment["patient_id"])
+                return get_payment(store, payment["id"])  # type: ignore[return-value]
             _log(store, "caas/otp/verify", payment["purpose"], "applink", phone, None, "failed", e.code, payment["patient_id"])
             raise OtpFailed("expired" if e.code == "E1851" else "wrong") from None
         store._exec("UPDATE applink_payments SET internal_trx_id = ? WHERE id = ?", (data.get("internalTrxId"), payment["id"]))

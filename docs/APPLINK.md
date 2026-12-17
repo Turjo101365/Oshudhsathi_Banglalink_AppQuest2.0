@@ -105,14 +105,46 @@ Append `?token=<APPLINK_WEBHOOK_TOKEN>` to each URL you register:
 
 | Applink setting | URL |
 | --- | --- |
-| USSD receive | `https://oushodhsathi-api-aeg0.onrender.com/applink/ussd/receive` |
+| USSD receive (only if USSD is added later) | `https://oushodhsathi-api-aeg0.onrender.com/applink/ussd/receive` |
 | SMS receive | `https://oushodhsathi-api-aeg0.onrender.com/applink/sms/receive` |
 | SMS delivery report | `https://oushodhsathi-api-aeg0.onrender.com/applink/sms/report` |
 | Subscription notification | `https://oushodhsathi-api-aeg0.onrender.com/applink/subscription/notify` |
 | CaaS charging notification | `https://oushodhsathi-api-aeg0.onrender.com/applink/caas/notify` |
 
-Then set `APPLINK_APP_ID`, `APPLINK_PASSWORD` and `APPLINK_USSD_CODE` on the API service: the same code
-switches from the simulator to live Applink. All settings: [CONFIGURATION.md](CONFIGURATION.md).
+## Going live
+
+The Applink app (`OSathi`) is provisioned for **SMS** (short code 21213, keyword `sathi`), **Subscription**
+and **CaaS**. USSD was left out: no 3-digit keyword under the shared code 213 was free. The OTP API was not
+requested. So `APPLINK_LIVE_APIS` defaults to `sms,subscription,caas`, and:
+
+- **USSD** stays in the `/phone` simulator as a demo of the basic-phone menu. SMS never mentions a USSD code
+  unless `APPLINK_USSD_ENABLED=1`.
+- **Login and consent codes** are made by the server (6 digits, stored only as a hash, 5 tries, 5 minutes)
+  and sent as a plain SMS (provider `applink-sms`). With `otp` in `APPLINK_LIVE_APIS` they go through the
+  Applink OTP API instead, with no other change.
+- The demo household is always simulated, whatever the settings.
+
+Steps once Applink sends the credentials:
+
+1. Set `APPLINK_APP_ID` and `APPLINK_PASSWORD` on the API service (keep `APPLINK_SMS_KEYWORD=sathi`).
+2. Call `GET /applink/smoke` with `X-Admin-Token`. It calls `subscription/query-base`, which sends and charges
+   nothing. `ok: true` means live. `E1313` = wrong id or password; `E1303` = the host address on Applink is
+   not this server (`GET /applink/outbound-ip` lists the server's IPs).
+3. `GET /applink/status` shows each API's mode (`api_modes`) and how codes go out (`otp_via`).
+4. Link a number that is on Applink's test list (in limited production other numbers get `E1343`) and text
+   `sathi help` to 21213.
+
+What the code does with Applink's answers:
+
+| Case | Handling |
+| --- | --- |
+| `E1351` on subscribe (already registered) | Counted as on the Family Plan |
+| A Subscription notification was missed | `POST /patients/{pid}/applink/plan/refresh` asks `subscription/getSubscriberChargingInfo` |
+| No answer to `caas/otp/verify` | Payment shows `checking`; it is never asked again, and the CaaS notification settles it |
+| `E1343`, `E1326`, `E1850`, `E1851`, `E1318` and similar | Shown to the family in plain English and Bangla |
+| `STOP`, `UNSUB`, `BONDHO` by SMS | Leaves the Family Plan |
+
+All settings: [CONFIGURATION.md](CONFIGURATION.md).
 
 ## Business model (summary for the proposal)
 

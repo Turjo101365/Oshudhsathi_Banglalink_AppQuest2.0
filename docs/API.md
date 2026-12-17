@@ -1,7 +1,7 @@
 # API reference
 
 Generated from the FastAPI app by [`backend/scripts/gen_docs.py`](../backend/scripts/gen_docs.py); do not edit by hand.
-125 endpoints.
+127 endpoints.
 
 The interactive version with request and response schemas runs at `/docs` on the API (for example http://localhost:8000/docs).
 
@@ -88,6 +88,7 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/patients/{pid}/applink/phones/{phone_id}/detail` | family link | Medicine names in reminders, only on the older person's own number and only with a code from that phone. |
 | `DELETE` | `/patients/{pid}/applink/phones/{phone_id}` | family link |  |
 | `POST` | `/patients/{pid}/applink/plan` | family link | The Family Plan is an Applink subscription on one linked number (usually the caregiver who pays). |
+| `POST` | `/patients/{pid}/applink/plan/refresh` | family link | Asks Applink again for each number's plan status, in case its notification never reached us. |
 | `POST` | `/patients/{pid}/applink/payments` | family link | CaaS: a pharmacist review of a new prescription, or a printed passport card, charged to mobile balance. |
 | `POST` | `/patients/{pid}/applink/payments/{pay_id}/verify` | family link |  |
 
@@ -200,6 +201,7 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/auth/otp/request` | public | The same answer for every number, so this cannot be used to learn which numbers use the service. |
 | `POST` | `/auth/otp/verify` | public | A verified number opens every household it is linked to (a caregiver may care for two parents). |
 | `GET` | `/applink/outbound-ip` | admin token | The public IPs this server's outgoing requests come from, for the host address Applink asks for when the app is created. |
+| `GET` | `/applink/smoke` | admin token | First check once Applink credentials are set: a read-only call that sends and charges nothing. |
 
 ## Other
 

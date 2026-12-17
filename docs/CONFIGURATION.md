@@ -116,6 +116,7 @@ Settings marked **secret** are keys or tokens: keep them out of the repository, 
 | `APPLINK_PASSWORD` | unset | the application password Applink issues |
 | `APPLINK_BASE_URL` | unset | optional (default https://api.applink.com.bd) |
 | `APPLINK_MODE` | unset | "simulator" forces the simulator even with credentials |
+| `APPLINK_LIVE_APIS` | unset | APIs that call Applink for real (default sms,subscription,caas); the rest stay simulated |
 | `APPLINK_USSD_CODE` | unset | the code families dial (default *213*68#) |
 | `APPLINK_SMS_KEYWORD` (secret) | unset | the SMS keyword Applink routes to this app (default SATHI) |
 | `APPLINK_SMS_SHORT_CODE` | unset | the shared SMS short code people text the keyword to (default 21213) |

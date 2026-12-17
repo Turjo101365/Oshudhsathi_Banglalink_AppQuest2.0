@@ -227,8 +227,9 @@ npm ci
 npm run dev                                    # http://localhost:3000, then open /phone
 ```
 
-Without `APPLINK_APP_ID` and `APPLINK_PASSWORD` the Applink layer runs in the simulator. With them, register the
-webhook URLs in [docs/APPLINK.md](docs/APPLINK.md#endpoints-registered-with-applink) and the same code goes live.
+Without `APPLINK_APP_ID` and `APPLINK_PASSWORD` the Applink layer runs in the simulator. With them, SMS,
+Subscription and CaaS go live (`APPLINK_LIVE_APIS`); USSD stays a demo in the simulator and login codes go out
+by SMS. Steps and the `GET /applink/smoke` check: [docs/APPLINK.md](docs/APPLINK.md#going-live).
 
 ```bash
 cd backend && .venv/bin/python -m pytest
@@ -246,13 +247,15 @@ and calls `POST /applink/run-due` (needs the `APPLINK_CRON_TOKEN` repository sec
 - **No pilot with real families yet.** Every household on the demo site is invented.
 - **Applink runs in the simulator** until the app is provisioned on Applink with live credentials; the code
   paths and request shapes are tested against the documented API.
+- **USSD is a demo only.** No keyword under Banglalink's shared USSD code 213 was available, so the basic-phone
+  menu runs in the `/phone` simulator; live families use SMS to 21213.
 - The free API keeps data in SQLite, which resets on restart (the demo re-seeds itself). Set `DATABASE_URL` for real data.
 - Packs printed only in Bangla are read correctly 1 time in 4; the evaluation set is small (40 photos).
 - Reference tables are seeds that a pharmacist must extend before commercial use.
 
 ## Roadmap
 
-1. Applink production approval, live USSD short code and SMS keyword; a pilot with consenting families and two pharmacists.
+1. Applink production approval and a USSD code from Banglalink; a pilot with consenting families and two pharmacists.
 2. **Partner pharmacies**: see a family's list over USSD with a family code, for families without a smartphone at all.
 3. **B2B**: pharmacy chains, NGOs and insurers sponsoring Family Plans.
 4. Better reading of Bangla-only packs; pharmacist review of the interaction and Beers tables.

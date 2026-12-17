@@ -240,7 +240,7 @@ def sms(store: Store, phone: str, message: str, on_emergency: OnEmergency | None
         action, reply = "emergency", texts.emergency()
     elif up.startswith("BP"):
         action, reply = "bp", _log_bp(store, pid, text[2:])
-    elif up in ("STOP", "BONDHO", "UNREG"):
+    elif up in ("STOP", "BONDHO", "UNREG", "UNSUB", "UNSUBSCRIBE"):
         client.subscribe(store, phone, pid, False, sim=simulated(store, pid))
         action, reply = "unsubscribe", texts.plan_off()
     elif up in ("START", "REG", "CHALU"):

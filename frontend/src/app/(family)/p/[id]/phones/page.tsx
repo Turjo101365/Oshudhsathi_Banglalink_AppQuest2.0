@@ -261,7 +261,7 @@ function Payments({ pid, view, onChange }: { pid: number; view: ApplinkView; onC
     try {
       const r = await api.paymentVerify(pid, pending.id, code);
       setPending(null);
-      setPaid(t(`paid.${r.purpose}`));
+      setPaid(r.status === "checking" ? t("checking") : t(`paid.${r.purpose}`));
       onChange();
     } catch (e) { setError(msg(e)); }
   }
@@ -307,14 +307,15 @@ function Payments({ pid, view, onChange }: { pid: number; view: ApplinkView; onC
 
 function AnyPhone({ view }: { view: ApplinkView }) {
   const t = useTranslations("applink.family.any");
+  const kw = view.sms_keyword.toUpperCase();
   return (
     <Card Icon={Hash} title={t("title")}>
-      <p>{t("body", { code: view.ussd_code })}</p>
+      <p>{view.ussd_enabled ? t("body", { code: view.ussd_code }) : t("bodySms", { short: view.sms_short_code })}</p>
       <ul className="grid gap-1 font-mono text-[14px] text-ink">
-        <li>{view.ussd_code} → {t("menu")}</li>
-        <li>1 / 2 → {t("dose")}</li>
-        <li>ACE → {t("buy")}</li>
-        <li>BP 150 90 → {t("bp")}</li>
+        {view.ussd_enabled && <li>{view.ussd_code} → {t("menu")}</li>}
+        <li>{kw} 1 / {kw} 2 → {t("dose")}</li>
+        <li>{kw} ACE → {t("buy")}</li>
+        <li>{kw} BP 150 90 → {t("bp")}</li>
       </ul>
       <Link href="/phone" className="font-semibold text-neel underline-offset-4 hover:underline">{t("try")}</Link>
     </Card>
