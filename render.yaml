@@ -50,8 +50,10 @@ services:
         sync: false
       - key: APPLINK_PASSWORD
         sync: false
-      - key: APPLINK_USSD_CODE
-        sync: false
+      - key: APPLINK_LIVE_APIS   # what the Applink app is provisioned for; USSD and OTP stay simulated
+        value: sms,subscription,caas
+      - key: APPLINK_SMS_KEYWORD
+        value: sathi
       # optional AI providers (photo reading); without them DEMO_MODE uses fixed templates
       - key: OPENROUTER_API_KEY
         sync: false

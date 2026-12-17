@@ -19,6 +19,24 @@ def live() -> bool:
     return bool(env("APPLINK_APP_ID") and env("APPLINK_PASSWORD")) and env("APPLINK_MODE").lower() != "simulator"
 
 
+ALL_APIS = ("sms", "ussd", "otp", "subscription", "caas")
+# What our Applink app is provisioned for. USSD was left out (no 3-digit keyword was free on 213) and the OTP
+# API was not requested: login codes go out as a plain SMS instead (client.otp_request).
+LIVE_APIS_DEFAULT = "sms,subscription,caas"
+
+
+def live_apis() -> frozenset[str]:
+    """The Applink APIs that make real calls. The others stay in the simulator even with credentials."""
+    if not live():
+        return frozenset()
+    raw = env("APPLINK_LIVE_APIS", LIVE_APIS_DEFAULT).lower()
+    return frozenset(a for a in (x.strip() for x in raw.split(",")) if a in ALL_APIS)
+
+
+def api_live(api: str) -> bool:
+    return api in live_apis()
+
+
 def base_url() -> str:
     return env("APPLINK_BASE_URL", BASE_URL_DEFAULT).rstrip("/")
 

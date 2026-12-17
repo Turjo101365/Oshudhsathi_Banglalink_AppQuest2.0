@@ -284,6 +284,7 @@ class _Resp:
 def test_live_sms_and_otp_request_shape(store, monkeypatch):
     monkeypatch.setenv("APPLINK_APP_ID", "APP_000001")
     monkeypatch.setenv("APPLINK_PASSWORD", "secret")
+    monkeypatch.setenv("APPLINK_LIVE_APIS", "sms,otp")
     calls = []
 
     def fake_post(url, json, timeout, headers):
@@ -351,3 +352,104 @@ def test_sms_mentions_ussd_only_when_live(monkeypatch):
     assert all(len(t) <= 160 and t.isascii() for t in sms())
     monkeypatch.setenv("APPLINK_USSD_ENABLED", "1")
     assert all("*213*" in t for t in sms())
+
+
+def _live(monkeypatch, replies):
+    """Live credentials and a fake Applink: `replies` maps an API path to its JSON answer."""
+    monkeypatch.setenv("APPLINK_APP_ID", "APP_000001")
+    monkeypatch.setenv("APPLINK_PASSWORD", "secret")
+    calls = []
+
+    def fake_post(url, json, timeout, headers):
+        path = url.removeprefix("https://api.applink.com.bd")
+        calls.append((path, json))
+        if path not in replies:
+            pytest.fail(f"unexpected Applink call {path}")
+        r = replies[path]
+        if isinstance(r, Exception):
+            raise r
+        return _Resp(r)
+
+    monkeypatch.setattr(client.httpx, "post", fake_post)
+    return calls
+
+
+def test_only_provisioned_apis_go_live(client, store, monkeypatch):
+    _live(monkeypatch, {})
+    modes = client.get("/applink/status").json()["api_modes"]
+    assert modes == {"sms": "applink", "ussd": "simulator", "otp": "simulator", "subscription": "applink", "caas": "applink"}
+    assert client.get("/applink/status").json()["otp_via"] == "applink-sms"
+    monkeypatch.setenv("APPLINK_LIVE_APIS", "sms, USSD ,bogus")
+    assert config.live_apis() == {"sms", "ussd"}
+    monkeypatch.setenv("APPLINK_MODE", "simulator")
+    assert config.live_apis() == frozenset()
+
+
+def test_otp_goes_as_plain_sms_without_the_otp_api(store, monkeypatch):
+    from app.applink import client as al
+
+    calls = _live(monkeypatch, {"/sms/send": {"statusCode": "S1000", "requestId": "9"}})
+    otp = al.otp_request(store, "+8801811000001", "login")
+    assert otp["provider"] == "applink-sms" and not otp["simulated"]
+    (path, body), = calls
+    assert path == "/sms/send" and body["destinationAddresses"] == ["tel:8801811000001"]
+    code = re.findall(r"\b(\d{6})\b", body["message"])[0]
+    assert all(r["body"] is None for r in al.outbox(store))  # the code is never stored
+    with pytest.raises(al.OtpFailed):
+        al.otp_verify(store, otp["reference"], "000000" if code != "000000" else "111111")
+    assert al.otp_verify(store, otp["reference"], code)["phone"] == "+8801811000001"
+    assert len(calls) == 1  # verified locally, no /otp/verify
+
+
+def test_otp_by_sms_fails_loudly(store, monkeypatch):
+    from app.applink import client as al
+
+    _live(monkeypatch, {"/sms/send": {"statusCode": "E1343", "statusDetail": "not whitelisted"}})
+    with pytest.raises(al.ApplinkError) as e:
+        al.otp_request(store, "+8801811000001", "login")
+    assert e.value.code == "E1343" and "test list" in al.hint("E1343")
+
+
+def test_already_subscribed_counts_as_on(store, monkeypatch):
+    from app.applink import client as al
+
+    _live(monkeypatch, {"/subscription/send": {"statusCode": "E1351", "statusDetail": "already registered"},
+                        "/subscription/getSubscriberChargingInfo": {
+                            "statusCode": "S1000", "subscriberInfo": [{"subscriberId": "x", "subscriptionStatus": "UNREGISTERED"}]}})
+    assert al.subscribe(store, "+8801811000001", 7, True)["status"] == "REGISTERED"
+    assert al.plan_active(store, 7)
+    assert al.subscription_lookup(store, "+8801811000001", 7) == "UNREGISTERED"
+    assert not al.plan_active(store, 7)
+
+
+def test_caas_verify_timeout_waits_for_the_notification(store, demo, monkeypatch):
+    import httpx
+    from app.applink import client as al
+
+    _live(monkeypatch, {"/caas/direct/debit": {"statusCode": "P1003", "requestCorrelator": "C1"},
+                        "/caas/otp/verify": httpx.ReadTimeout("slow")})
+    pay = al.caas_debit(store, demo, "+8801811000001", "review", "30.00")
+    assert pay["status"] == "otp_sent"
+    pay = al.caas_verify(store, pay, "123456")
+    assert pay["status"] == "checking"
+    assert al.caas_verify(store, pay, "123456")["status"] == "checking"  # never asked twice
+    assert al.caas_notified(store, pay["external_trx_id"], "S1000", "T9")
+    assert al.get_payment(store, pay["id"])["status"] == "paid"
+
+
+def test_smoke_is_admin_only_and_explains_errors(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_TOKEN", "adm")
+    h = {"X-Admin-Token": "adm"}
+    assert client.get("/applink/smoke").status_code in (401, 403)
+    assert client.get("/applink/smoke", headers=h).json()["ok"] is False  # no credentials yet
+    calls = _live(monkeypatch, {"/subscription/query-base": {"statusCode": "E1303", "statusDetail": "host"}})
+    r = client.get("/applink/smoke", headers=h).json()
+    assert r["ok"] is False and r["statusCode"] == "E1303" and "IP" in r["hint"]
+    assert calls == [("/subscription/query-base", {"applicationId": "APP_000001", "password": "secret"})]
+    _live(monkeypatch, {"/subscription/query-base": {"statusCode": "S1000", "baseSize": "4"}})
+    r = client.get("/applink/smoke", headers=h).json()
+    assert r["ok"] and r["base_size"] == "4" and r["live_apis"] == ["caas", "sms", "subscription"]
+
+
+def test_sms_unsub_keyword(store, demo):
+    assert service.sms(store, CARER, "sathi unsub")["action"] == "unsubscribe"

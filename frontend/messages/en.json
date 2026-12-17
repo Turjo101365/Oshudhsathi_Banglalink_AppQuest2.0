@@ -1907,8 +1907,10 @@
         "status": {
           "otp_sent": "waiting for code",
           "paid": "paid",
-          "failed": "failed"
-        }
+          "failed": "failed",
+          "checking": "checking"
+        },
+        "checking": "Banglalink did not confirm the payment yet. We will update it here; do not pay again."
       },
       "any": {
         "title": "On a basic phone",
@@ -1917,7 +1919,8 @@
         "dose": "taken / not taken",
         "buy": "check a brand before buying",
         "bp": "log blood pressure",
-        "try": "Try it on the demo phones"
+        "try": "Try it on the demo phones",
+        "bodySms": "From a linked number, text these to {short}:"
       }
     }
   }
