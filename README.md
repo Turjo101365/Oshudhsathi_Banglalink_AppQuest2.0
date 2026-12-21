@@ -235,6 +235,23 @@ by SMS. Steps and the `GET /applink/smoke` check: [docs/APPLINK.md](docs/APPLINK
 cd backend && .venv/bin/python -m pytest
 ```
 
+## Docker
+
+GitHub Actions (`.github/workflows/docker-publish.yml`) builds two images on every push and pushes them to Docker Hub from `main` and from `v*` tags:
+
+| Image | Dockerfile | Port |
+|---|---|---|
+| `<dockerhub-user>/oushodhsathi-api` | `backend/Dockerfile` (FastAPI) | 8000 |
+| `<dockerhub-user>/oushodhsathi-web` | `frontend/Dockerfile` (Next.js standalone) | 3000 |
+
+```bash
+docker run -p 8000:8000 -e DEMO_MODE=true -v oushodh-data:/app/var <dockerhub-user>/oushodhsathi-api
+docker exec <container> python scripts/seed_demo.py --if-empty      # optional demo household
+docker run -p 3000:3000 <dockerhub-user>/oushodhsathi-web
+```
+
+The API keeps SQLite in `/app/var` unless `DATABASE_URL` is set. Applink, AI and token settings are passed at run time and never copied into the image. The web image is built for an API at `http://localhost:8000`; for a deployment build it with `--build-arg NEXT_PUBLIC_API_URL=https://your-api --build-arg NEXT_PUBLIC_SITE_URL=https://your-site`.
+
 ## Deployment
 
 [`render.yaml`](render.yaml) describes both services (API and web, free plan, Singapore). Pushing to the
