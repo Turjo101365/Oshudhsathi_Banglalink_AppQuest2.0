@@ -38,6 +38,15 @@ Webhook routes check the provider's signature themselves.
 | `GET` | `/patients/{pid}/status` | family link | Family-safe status: says whether a review is in progress, never what is pending. |
 | `GET` | `/patients/{pid}/flags` | family link | view=family returns ONLY confirmed flags (AGENTS.md rule 2). |
 | `GET` | `/patients/{pid}/reviews` | reviewer |  |
+| `POST` | `/patients/{pid}/allergies/confirm` | reviewer |  |
+| `PATCH` | `/items/{item_id}/clinical` | reviewer | What it is for, and stopped: written by the pharmacist or doctor, never by AI. |
+| `POST` | `/patients/{pid}/schedule/approve` | reviewer | The reviewer approves the times on the list. |
+| `GET` | `/patients/{pid}/case-summary` | reviewer | AI summary for the reviewer, facts only; names are checked against the record. |
+| `GET` | `/patients/{pid}/bp-trend` | reviewer | Reviewer only: straight-line trend of the last `days` of home readings with a 95% CI. |
+| `GET` | `/patients/{pid}/kidney` | reviewer | Reviewer only: the latest creatinine, its eGFR (CKD-EPI 2021) and KDIGO stage. |
+| `POST` | `/patients/{pid}/kidney-tests` | reviewer | Reviewer only: a creatinine result (mg/dL or umol/L). |
+| `GET` | `/patients/{pid}/adherence` | reviewer | Reviewer only: 14-day adherence per medicine with 95% Wilson intervals. |
+| `GET` | `/patients/{pid}/start-notes` | reviewer | Possible omissions (START v3), for the doctor. |
 | `GET` | `/patients/{pid}/passport` | family link |  |
 | `POST` | `/patients/{pid}/bp` | family link | JSON body {systolic, diastolic, taken_on?}; query parameters still work for automations. |
 | `GET` | `/patients/{pid}/report` | family link |  |
@@ -48,11 +57,6 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/patients/{pid}/questions/seen` | family link |  |
 | `POST` | `/patients/{pid}/seen` | family link | The family opened results or the passport; moves the next step along. |
 | `PATCH` | `/patients/{pid}` | family link | Allergies, emergency contact and visit questions, entered by the family. |
-| `POST` | `/patients/{pid}/allergies/confirm` | reviewer |  |
-| `PATCH` | `/items/{item_id}/clinical` | reviewer | What it is for, and stopped: written by the pharmacist or doctor, never by AI. |
-| `POST` | `/patients/{pid}/schedule/approve` | reviewer | The reviewer approves the times on the list. |
-| `GET` | `/patients/{pid}/case-summary` | reviewer | AI summary for the reviewer, facts only; names are checked against the record. |
-| `GET` | `/patients/{pid}/bp-trend` | reviewer | Reviewer only: straight-line trend of the last `days` of home readings with a 95% CI. |
 | `POST` | `/patients/{pid}/bp/read` | family link | A photo of the BP monitor -> numbers for the family to check and save. |
 | `POST` | `/patients/{pid}/emergency` | family link | Turns on (or renews) the emergency page behind the passport QR. |
 | `GET` | `/patients/{pid}/emergency` | family link |  |
@@ -67,12 +71,8 @@ Webhook routes check the provider's signature themselves.
 | `DELETE` | `/patients/{pid}/ramadan` | family link | End of Ramadan (or a withdrawn request): back to the usual approved times. |
 | `POST` | `/patients/{pid}/ramadan-approve` | reviewer | A pharmacist or doctor maps each medicine to sehri and/or iftar, with a note. |
 | `GET` | `/patients/{pid}/activity` | family link | What happened in this household, for siblings far away: kinds and counts only. |
-| `GET` | `/patients/{pid}/kidney` | reviewer | Reviewer only: the latest creatinine, its eGFR (CKD-EPI 2021) and KDIGO stage. |
-| `POST` | `/patients/{pid}/kidney-tests` | reviewer | Reviewer only: a creatinine result (mg/dL or umol/L). |
 | `POST` | `/patients/{pid}/doses` | family link | The family ticks a dose as taken or not taken. |
 | `GET` | `/patients/{pid}/doses` | family link | The family's own ticks. |
-| `GET` | `/patients/{pid}/adherence` | reviewer | Reviewer only: 14-day adherence per medicine with 95% Wilson intervals. |
-| `GET` | `/patients/{pid}/start-notes` | reviewer | Possible omissions (START v3), for the doctor. |
 | `GET` | `/patients/{pid}/calls/settings` | family link |  |
 | `PUT` | `/patients/{pid}/calls/settings` | family link | The family turns on the daily call (with consent) or changes its time. |
 | `DELETE` | `/patients/{pid}/calls/settings` | family link | Stop the calls at any time; the number is erased at once. |
