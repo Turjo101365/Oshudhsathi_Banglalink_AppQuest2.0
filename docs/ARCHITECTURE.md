@@ -97,7 +97,10 @@ Photos are never stored (see [`SAFETY.md`](SAFETY.md)).
 
 ```text
 backend/app/
-  main.py              every API endpoint (reference: API.md, generated)
+  main.py              starts the API and mounts the routes
+  routes/              the endpoints by topic: patients, scan, review, family, sathi, calls, whatsapp, evaluation, admin
+                       (reference: API.md, generated)
+  deps.py              the store, who may open what · household.py  state of one household · alerts.py  outside messages
   rules.py             the rules engine: the only place findings are made
   agent.py             photo reading · ocr_check.py  the second reader · llm_router.py  the model chain
   brands.py            brand → generic · brand_suggest.py  suggestions · generic_names.py  salt names
