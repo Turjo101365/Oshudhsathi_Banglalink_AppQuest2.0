@@ -36,6 +36,8 @@ Webhook routes check the provider's signature themselves.
 | `DELETE` | `/items/{item_id}` | family link |  |
 | `POST` | `/patients/{pid}/check` | family link | Runs the deterministic rules on CONFIRMED items. |
 | `GET` | `/patients/{pid}/status` | family link | Family-safe status: says whether a review is in progress, never what is pending. |
+| `PATCH` | `/patients/{pid}` | family link | Allergies, emergency contact and visit questions, entered by the family. |
+| `GET` | `/patients/{pid}/activity` | family link | What happened in this household, for siblings far away: kinds and counts only. |
 | `GET` | `/patients/{pid}/flags` | family link | view=family returns ONLY confirmed flags (AGENTS.md rule 2). |
 | `GET` | `/patients/{pid}/reviews` | reviewer |  |
 | `POST` | `/patients/{pid}/allergies/confirm` | reviewer |  |
@@ -51,13 +53,12 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/patients/{pid}/bp` | family link | JSON body {systolic, diastolic, taken_on?}; query parameters still work for automations. |
 | `GET` | `/patients/{pid}/report` | family link |  |
 | `POST` | `/patients/{pid}/scan` | family link | Photos -> shelf agent -> unconfirmed items. |
+| `POST` | `/patients/{pid}/bp/read` | family link | A photo of the BP monitor -> numbers for the family to check and save. |
 | `GET` | `/patients/{pid}/next-step` | family link | The one thing to do next. |
 | `POST` | `/patients/{pid}/questions` | family link | A family question for the reviewing pharmacist. |
 | `GET` | `/patients/{pid}/questions` | family link |  |
 | `POST` | `/patients/{pid}/questions/seen` | family link |  |
 | `POST` | `/patients/{pid}/seen` | family link | The family opened results or the passport; moves the next step along. |
-| `PATCH` | `/patients/{pid}` | family link | Allergies, emergency contact and visit questions, entered by the family. |
-| `POST` | `/patients/{pid}/bp/read` | family link | A photo of the BP monitor -> numbers for the family to check and save. |
 | `POST` | `/patients/{pid}/emergency` | family link | Turns on (or renews) the emergency page behind the passport QR. |
 | `GET` | `/patients/{pid}/emergency` | family link |  |
 | `DELETE` | `/patients/{pid}/emergency` | family link |  |
@@ -70,7 +71,6 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/patients/{pid}/ramadan-request` | family link | The family asks for a fasting review. |
 | `DELETE` | `/patients/{pid}/ramadan` | family link | End of Ramadan (or a withdrawn request): back to the usual approved times. |
 | `POST` | `/patients/{pid}/ramadan-approve` | reviewer | A pharmacist or doctor maps each medicine to sehri and/or iftar, with a note. |
-| `GET` | `/patients/{pid}/activity` | family link | What happened in this household, for siblings far away: kinds and counts only. |
 | `POST` | `/patients/{pid}/doses` | family link | The family ticks a dose as taken or not taken. |
 | `GET` | `/patients/{pid}/doses` | family link | The family's own ticks. |
 | `GET` | `/patients/{pid}/calls/settings` | family link |  |
