@@ -163,8 +163,9 @@ export interface Passport {
 
 export interface Report {
   patient: { id: number; name: string; name_bn: string | null; age: number };
-  bp: { readings: BPReading[]; target: { systolic: number; diastolic: number } };
-  doses: { scheduled: number; taken: number; is_demo: boolean; label: string } | null;
+  bp: { readings: BPReading[]; this_week: number; target: { systolic: number; diastolic: number } };
+  /** Of the last seven days; null until an approved dose has come due. */
+  doses: { scheduled: number; taken: number } | null;
   flags: { confirmed_open: number; resolved: number; reviewed: number };
   refills_due: { brand: string; generic: string | null; pills_left: number; days_left: number }[];
   demo_label: string | null;

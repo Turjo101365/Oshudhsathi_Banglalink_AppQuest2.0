@@ -511,3 +511,23 @@ def test_weekly_numbers_leave_out_a_stopped_medicine(store, demo):
     store._exec("UPDATE items SET stopped = ? WHERE id = ?", (True, gone.id))
     after, due, _ = service.weekly_numbers(store, demo, _at(friday, "18:00"))
     assert after == due == taken - 7 * len(gone.schedule)
+
+
+def test_report_and_weekly_email_show_the_recorded_doses(store, demo):
+    from app import notify
+    from app.household import build_weekly_report
+    today = datetime.now(checks.DHAKA).date()
+    store._exec("DELETE FROM dose_events WHERE patient_id = ?", (demo,))
+    store._exec("DELETE FROM bp_readings WHERE patient_id = ?", (demo,))
+    _approve(store, demo, _at(today - timedelta(days=30), "10:00"))
+    checks.record_slot(store, demo, (today - timedelta(days=1)).isoformat(), "morning", "taken", "sms")
+    taken, due, _ = service.weekly_numbers(store, demo, checks.dhaka_now())
+    assert 0 < taken < due
+    for back in (1, 20, 40):
+        store.add_bp(demo, (today - timedelta(days=back)).isoformat(), 130, 80)
+    report = build_weekly_report(store, demo)
+    assert report["doses"] == {"scheduled": due, "taken": taken}  # the demo household has no invented numbers either
+    assert len(report["bp"]["readings"]) == 3 and report["bp"]["this_week"] == 1
+    _, text = notify.weekly(demo, report)
+    assert f"Doses recorded as taken: {taken} of {due}" in text and "Blood pressure readings: 1\n" in text
+    assert "Doses recorded" not in notify.weekly(demo, {**report, "doses": None})[1]

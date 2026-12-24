@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, FlaskConical, Loader2, PackageOpen, Plus } from "lucide-react";
+import { Camera, Check, Loader2, PackageOpen, Plus } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
@@ -82,17 +82,14 @@ export default function ReportPage() {
               </dl>
             </section>
 
-            <section {...reveal(200)} aria-labelledby="doses-h" className="rounded-card border border-dashed border-rule-strong p-5">
+            <section {...reveal(200)} aria-labelledby="doses-h" className="rounded-card border border-rule bg-paper-raised p-5">
               <h2 id="doses-h" className="font-semibold">{t("dosesTitle")}</h2>
               {r.doses ? (
                 <>
                   <p className="tabular mt-2 font-display text-[28px] leading-none">
                     {t("dosesValue", { taken: num(r.doses.taken, locale), scheduled: num(r.doses.scheduled, locale) })}
                   </p>
-                  <p className="mt-3 flex items-center gap-1.5 text-base text-ink-soft">
-                    <FlaskConical aria-hidden size={16} />
-                    {t("dosesDemo")}
-                  </p>
+                  <p className="mt-3 text-base text-ink-soft">{t("dosesNote")}</p>
                 </>
               ) : (
                 <p className="mt-2 text-ink-soft">{t("dosesNone")}</p>

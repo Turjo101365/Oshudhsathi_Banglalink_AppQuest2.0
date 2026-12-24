@@ -94,18 +94,23 @@ def weekly(pid: int, report: dict) -> tuple[str, str]:
     link = f"{app_url()}/p/{pid}/report"
     f = report.get("flags") or {}
     refills = report.get("refills_due") or []
-    bp = (report.get("bp") or {}).get("readings") or []
+    bp = (report.get("bp") or {}).get("this_week") or 0
+    doses = report.get("doses")
+    doses_bn = [f"• ওষুধ খাওয়া হয়েছে বলে লেখা: {doses['scheduled']} ডোজের মধ্যে {doses['taken']}টি"] if doses else []
+    doses_en = [f"• Doses recorded as taken: {doses['taken']} of {doses['scheduled']}"] if doses else []
     refill_bn = [f"• {r['brand']}: আর {r['days_left']} দিনের ওষুধ আছে" for r in refills]
     refill_en = [f"• {r['brand']}: about {r['days_left']} day(s) left" for r in refills]
     text = "\n".join([
         "এই সপ্তাহের সারসংক্ষেপ",
         f"• নিশ্চিত সতর্কতা খোলা: {f.get('confirmed_open', 0)}",
-        f"• রক্তচাপ লেখা হয়েছে: {len(bp)} বার",
+        *doses_bn,
+        f"• রক্তচাপ লেখা হয়েছে: {bp} বার",
         *(["• শীঘ্রই কিনতে হবে:"] + refill_bn if refills else []),
         f"পুরো রিপোর্ট: {link}", "",
         "This week",
         f"• Confirmed findings still open: {f.get('confirmed_open', 0)}",
-        f"• Blood pressure readings: {len(bp)}",
+        *doses_en,
+        f"• Blood pressure readings: {bp}",
         *(["• Running out soon:"] + refill_en if refills else []),
         f"Full report: {link}",
     ]) + FOOTER

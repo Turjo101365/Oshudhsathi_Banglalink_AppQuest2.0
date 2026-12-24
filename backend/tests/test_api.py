@@ -142,7 +142,7 @@ def test_passport_and_report(client):
     assert [m["brand"] for m in p["groups"]["night"]] == ["Comet"]
     rep = client.get(f"/patients/{pid}/report").json()
     assert rep["refills_due"][0]["brand"] == "Camlodin"
-    assert rep["doses"] is None  # no invented numbers for real patients
+    assert rep["doses"] is None  # nothing is due before a pharmacist has approved the times
 
 
 def test_health_reports_names_not_keys(client, monkeypatch):
