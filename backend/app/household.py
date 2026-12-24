@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from . import kidney as kidney_fn
+from .applink import checks
+from .applink.service import weekly_numbers
 from .demo import DEMO_LABEL
 from .deps import _patient_or_404
 from .models import MedicineItem, Patient, RuleItem, StoredFlag
@@ -42,15 +44,13 @@ def build_weekly_report(store: Store, pid: int) -> dict:
     all_flags = store.list_flags(pid, active_only=False)
     refills = [{"brand": it.brand, "generic": it.generic, "pills_left": it.pills_left, "days_left": days}
                for it, days in refills_due(items, within=7)]
-    doses = None
-    if p.is_demo:
-        scheduled = sum(len(it.schedule) for it in items) * 7
-        doses = {"scheduled": scheduled, "taken": max(scheduled - 4, 0), "is_demo": True,
-                 "label": "Demo numbers — dose tracking is not built yet"}
+    taken, due, bp_week = weekly_numbers(store, pid, checks.dhaka_now())
     return {
         "patient": {"id": p.id, "name": p.name, "name_bn": p.name_bn, "age": p.age},
-        "bp": {"readings": store.list_bp(pid), "target": {"systolic": 140, "diastolic": 90}},
-        "doses": doses,
+        # the chart shows the latest readings, however old they are; `this_week` counts the last seven days
+        "bp": {"readings": store.list_bp(pid), "this_week": bp_week, "target": {"systolic": 140, "diastolic": 90}},
+        # the numbers of the weekly SMS; None until a pharmacist-approved dose has come due
+        "doses": {"scheduled": due, "taken": taken} if due else None,
         "flags": {
             "confirmed_open": sum(f.status == "confirmed" and f.active for f in all_flags),
             "resolved": sum(f.status == "confirmed" and not f.active for f in all_flags),
