@@ -237,11 +237,11 @@ def test_openrouter_requests_deny_data_collection(store, monkeypatch):
 
 
 def test_emergency_alert_payload_always_has_flags(monkeypatch):
-    from app import main
+    from app import alerts
 
     posted = {}
     monkeypatch.setenv("N8N_ALERT_WEBHOOK", "https://n8n.example/hook")
-    monkeypatch.setattr(main.httpx, "post", lambda url, **kw: posted.update(kw["json"]))
+    monkeypatch.setattr(alerts.httpx, "post", lambda url, **kw: posted.update(kw["json"]))
 
     class Now:
         def __init__(self, target, daemon):
@@ -250,6 +250,6 @@ def test_emergency_alert_payload_always_has_flags(monkeypatch):
         def start(self):
             self.target()
 
-    monkeypatch.setattr(main.threading, "Thread", Now)
-    main._notify_emergency(7)
+    monkeypatch.setattr(alerts.threading, "Thread", Now)
+    alerts._notify_emergency(7)
     assert posted == {"patient_id": 7, "event": "sathi_emergency", "flags": []}
