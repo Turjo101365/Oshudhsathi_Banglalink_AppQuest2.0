@@ -60,9 +60,9 @@ def test_simulator_conversation_records_doses_with_source_whatsapp(client):
 
 
 def test_emergency_button_and_typed_emergency_alert(client, monkeypatch):
-    from app import main
+    from app.routes import whatsapp
     sent = []
-    monkeypatch.setattr(main, "_notify_emergency", lambda pid, event="sathi_emergency": sent.append(event))
+    monkeypatch.setattr(whatsapp, "_notify_emergency", lambda pid, event="sathi_emergency": sent.append(event))
     pid, _ = approved_household(client)
     client.put(f"/patients/{pid}/calls/settings", json=WA)
     c = client.post(f"/patients/{pid}/whatsapp/test").json()
