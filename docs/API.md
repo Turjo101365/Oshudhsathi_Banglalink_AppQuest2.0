@@ -52,13 +52,6 @@ Webhook routes check the provider's signature themselves.
 | `GET` | `/patients/{pid}/passport` | family link |  |
 | `POST` | `/patients/{pid}/bp` | family link | JSON body {systolic, diastolic, taken_on?}; query parameters still work for automations. |
 | `GET` | `/patients/{pid}/report` | family link |  |
-| `POST` | `/patients/{pid}/scan` | family link | Photos -> shelf agent -> unconfirmed items. |
-| `POST` | `/patients/{pid}/bp/read` | family link | A photo of the BP monitor -> numbers for the family to check and save. |
-| `GET` | `/patients/{pid}/next-step` | family link | The one thing to do next. |
-| `POST` | `/patients/{pid}/questions` | family link | A family question for the reviewing pharmacist. |
-| `GET` | `/patients/{pid}/questions` | family link |  |
-| `POST` | `/patients/{pid}/questions/seen` | family link |  |
-| `POST` | `/patients/{pid}/seen` | family link | The family opened results or the passport; moves the next step along. |
 | `POST` | `/patients/{pid}/emergency` | family link | Turns on (or renews) the emergency page behind the passport QR. |
 | `GET` | `/patients/{pid}/emergency` | family link |  |
 | `DELETE` | `/patients/{pid}/emergency` | family link |  |
@@ -73,6 +66,13 @@ Webhook routes check the provider's signature themselves.
 | `POST` | `/patients/{pid}/ramadan-approve` | reviewer | A pharmacist or doctor maps each medicine to sehri and/or iftar, with a note. |
 | `POST` | `/patients/{pid}/doses` | family link | The family ticks a dose as taken or not taken. |
 | `GET` | `/patients/{pid}/doses` | family link | The family's own ticks. |
+| `POST` | `/patients/{pid}/scan` | family link | Photos -> shelf agent -> unconfirmed items. |
+| `POST` | `/patients/{pid}/bp/read` | family link | A photo of the BP monitor -> numbers for the family to check and save. |
+| `GET` | `/patients/{pid}/next-step` | family link | The one thing to do next. |
+| `POST` | `/patients/{pid}/questions` | family link | A family question for the reviewing pharmacist. |
+| `GET` | `/patients/{pid}/questions` | family link |  |
+| `POST` | `/patients/{pid}/questions/seen` | family link |  |
+| `POST` | `/patients/{pid}/seen` | family link | The family opened results or the passport; moves the next step along. |
 | `GET` | `/patients/{pid}/calls/settings` | family link |  |
 | `PUT` | `/patients/{pid}/calls/settings` | family link | The family turns on the daily call (with consent) or changes its time. |
 | `DELETE` | `/patients/{pid}/calls/settings` | family link | Stop the calls at any time; the number is erased at once. |
@@ -207,6 +207,6 @@ Webhook routes check the provider's signature themselves.
 
 | Method | Path | Who | What it does |
 | --- | --- | --- | --- |
+| `GET` | `/ramadan/requests` | reviewer | Fasting reviews waiting for a pharmacist or doctor, oldest first. |
 | `GET` | `/questions` | reviewer |  |
 | `POST` | `/questions/{qid}/reply` | reviewer |  |
-| `GET` | `/ramadan/requests` | reviewer | Fasting reviews waiting for a pharmacist or doctor, oldest first. |

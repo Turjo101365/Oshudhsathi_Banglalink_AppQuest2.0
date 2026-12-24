@@ -20,7 +20,8 @@ The app never tells a patient to stop or change a medicine.
 
 ```
 /backend       FastAPI (Python 3.12+), Pydantic, Pydantic-AI, RapidFuzz, httpx, pytest
-  app/         main.py (API), rules.py (deterministic engine), brands.py (matching),
+  app/         main.py (starts the API), routes/ (endpoints by topic), deps.py (access checks),
+               household.py, alerts.py, rules.py (deterministic engine), brands.py (matching),
                store.py (SQLite or Postgres), models.py, llm_router.py, agent.py, research.py,
                explain.py, triage.py (queue order, no AI), stats.py (Wilson CIs, BP trend),
                kidney.py (CKD-EPI 2021 eGFR, no AI), notify.py (opt-in email), asr.py (voice:
