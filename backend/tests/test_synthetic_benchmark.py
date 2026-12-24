@@ -40,15 +40,15 @@ def _strip(kind: str) -> dict:
 
 
 def test_card_is_empty_until_the_benchmark_has_run(client, tmp_path, monkeypatch):
-    from app import main
-    monkeypatch.setattr(main, "EVAL_DIR", tmp_path)
+    from app.routes import evaluation
+    monkeypatch.setattr(evaluation, "EVAL_DIR", tmp_path)
     r = client.get("/eval/synthetic").json()
     assert r["strip"] is None and r["bp"] is None and "not real-photo accuracy" in r["label"]["en"]
 
 
 def test_card_shows_the_synthetic_results_with_their_label(client, tmp_path, monkeypatch):
-    from app import main
-    monkeypatch.setattr(main, "EVAL_DIR", tmp_path)
+    from app.routes import evaluation
+    monkeypatch.setattr(evaluation, "EVAL_DIR", tmp_path)
     _write(tmp_path / "synthetic" / "results_extract_strip.v1.json", _strip("synthetic"))
     _write(tmp_path / "synthetic" / "bp_results_read_bp.v1.json", {"kind": "synthetic", "run_at": "x", "n_photos": 20,
                                                                     "systolic_accuracy": 0.95, "wrong_and_not_flagged": 1})
@@ -59,8 +59,8 @@ def test_card_shows_the_synthetic_results_with_their_label(client, tmp_path, mon
 
 
 def test_synthetic_and_real_never_cross(client, tmp_path, monkeypatch):
-    from app import main
-    monkeypatch.setattr(main, "EVAL_DIR", tmp_path)
+    from app.routes import evaluation
+    monkeypatch.setattr(evaluation, "EVAL_DIR", tmp_path)
     # a synthetic file in the real folder is never real-photo accuracy...
     _write(tmp_path / "results_extract_strip.v1.json", _strip("synthetic"))
     assert client.get("/eval/results").json() == []
@@ -70,8 +70,8 @@ def test_synthetic_and_real_never_cross(client, tmp_path, monkeypatch):
 
 
 def test_real_results_still_show(client, tmp_path, monkeypatch):
-    from app import main
-    monkeypatch.setattr(main, "EVAL_DIR", tmp_path)
+    from app.routes import evaluation
+    monkeypatch.setattr(evaluation, "EVAL_DIR", tmp_path)
     _write(tmp_path / "results_extract_strip.v1.json", _strip("real"))
     rows = client.get("/eval/results").json()
     assert len(rows) == 1 and rows[0]["brand_accuracy"] == 0.9
