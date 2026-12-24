@@ -453,3 +453,33 @@ def test_smoke_is_admin_only_and_explains_errors(client, monkeypatch):
 
 def test_sms_unsub_keyword(store, demo):
     assert service.sms(store, CARER, "sathi unsub")["action"] == "unsubscribe"
+
+
+# ---- which dose an answer belongs to ---------------------------------------------------------------------
+
+def _at(day, hhmm):
+    return datetime.combine(day, datetime.strptime(hhmm, "%H:%M").time(), checks.DHAKA)
+
+
+def _approve(store, pid, when):
+    store._exec("UPDATE items SET schedule_approved_at = ? WHERE patient_id = ? AND schedule_approved_at IS NOT NULL",
+                (when.isoformat(), pid))
+
+
+def test_an_answer_after_midnight_belongs_to_last_night(store, demo):
+    today = datetime.now(checks.DHAKA).date()
+    yesterday = today - timedelta(days=1)
+    _approve(store, demo, _at(today - timedelta(days=5), "10:00"))
+    store._exec("DELETE FROM dose_events WHERE patient_id = ?", (demo,))
+    assert checks.current_slot(store, demo, _at(today, "00:20")) == (yesterday.isoformat(), "night")
+    checks.record_slot(store, demo, yesterday.isoformat(), "night", "taken", "sms")
+    # last night is answered and this morning's time has not come: nothing may be written down as taken
+    assert checks.current_slot(store, demo, _at(today, "00:25")) is None
+    assert checks.current_slot(store, demo, _at(today, "08:05")) == (today.isoformat(), "morning")
+
+
+def test_no_answer_is_kept_for_a_night_before_the_plan_was_approved(store, demo):
+    today = datetime.now(checks.DHAKA).date()
+    store._exec("DELETE FROM dose_events WHERE patient_id = ?", (demo,))
+    _approve(store, demo, _at(today - timedelta(days=1), "22:00"))
+    assert checks.current_slot(store, demo, _at(today, "00:20")) is None

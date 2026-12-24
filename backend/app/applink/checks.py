@@ -7,11 +7,11 @@ facts (both are paracetamol); any other rule just says the pharmacist should loo
 """
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from ..brands import match_brand
 from ..kidney import context_from
-from ..models import RuleItem
+from ..models import MedicineItem, RuleItem
 from ..refills import counts
 from ..rules import run_rules
 from ..store import Store
@@ -83,20 +83,42 @@ def record_slot(store: Store, pid: int, day: str, slot: str, status: str, source
     return n
 
 
+def approved_time(item: MedicineItem) -> datetime | None:
+    """When the pharmacist approved this medicine's times, in Bangladesh time (stored in UTC)."""
+    ts = item.schedule_approved_at
+    if ts is None:
+        return None
+    return (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)).astimezone(DHAKA)
+
+
+def _last_night(store: Store, pid: int, at: datetime) -> tuple[str, str] | None:
+    """Yesterday's last approved time, if the plan already existed then and nothing is written for it yet."""
+    yesterday = at.date() - timedelta(days=1)
+    planned = [(slot, it) for it in _rule_items(store, pid) for slot in it.schedule
+               if (ok := approved_time(it)) and ok <= datetime.combine(yesterday, slot_time(slot), DHAKA)]
+    if not planned:
+        return None
+    last = max((slot for slot, _ in planned), key=slot_time)
+    day = yesterday.isoformat()
+    if any(d["day"] == day and d["slot"] == last for d in store.list_doses(pid, since=day)):
+        return None
+    return day, last
+
+
 def current_slot(store: Store, pid: int, at: datetime | None = None) -> tuple[str, str] | None:
     """The approved time the person most likely means by '1' or '2': the latest reminder still open
-    today, else the latest approved slot whose time has passed today."""
+    today, else the latest approved slot whose time has passed today. Before the first time of the day it
+    is last night's dose if that is still unanswered; a dose whose time has not come is never answered."""
     at = (at or dhaka_now()).astimezone(DHAKA)
     day = at.date().isoformat()
     open_rows = store._all("SELECT slot FROM applink_reminders WHERE patient_id = ? AND day = ? AND answer IS NULL "
                            "ORDER BY sent_at DESC", (pid, day))
     if open_rows:
         return day, open_rows[0]["slot"]
-    slots = approved_slots(store, pid)
-    past = [s for s in slots if slot_time(s) <= at.time()]
+    past = [s for s in approved_slots(store, pid) if slot_time(s) <= at.time()]
     if past:
         return day, past[-1]
-    return (day, slots[0]) if slots else None
+    return _last_night(store, pid, at)
 
 
 def due_slots(store: Store, pid: int, at: datetime | None = None) -> list[str]:
