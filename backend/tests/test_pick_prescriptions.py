@@ -103,8 +103,8 @@ def test_older_files_load_and_results_split_by_source(tmp_path):
 def test_results_endpoint_reports_sources(client, tmp_path, monkeypatch):
     import json
 
-    from app import main
-    monkeypatch.setattr(main, "EVAL_DIR", tmp_path)
+    from app.routes import evaluation
+    monkeypatch.setattr(evaluation, "EVAL_DIR", tmp_path)
     p = {"label": "x", "k": 1, "n": 2, "p": 0.5, "ci_low": 0.1, "ci_high": 0.9}
     (tmp_path / "results_extract_strip.v1.json").write_text(json.dumps({
         "kind": "real", "status": "evaluation in progress (n = 2 photos; 25 needed)", "images": 2,

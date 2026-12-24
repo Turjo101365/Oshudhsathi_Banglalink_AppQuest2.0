@@ -79,13 +79,13 @@ def test_labeller_upgrades_an_old_labels_file(tmp_path, monkeypatch):
 def test_docs_endpoint_hides_numbers_below_the_photo_minimum(client, tmp_path, monkeypatch):
     import json
 
-    from app import main
+    from app.routes import evaluation
     chain = run_eval.score(LABELS, {"photos/a.jpg": [item("Napa", "500 mg", "2027-03")]})
     for status in ("evaluation in progress (n = 2 photos; 25 needed)", "measured"):
         (tmp_path / "results_extract_strip.v1.json").write_text(json.dumps(
             {"prompt_version": "extract_strip.v1", "images": 2, "labelled_items": 3, "status": status,
              "brand_accuracy": None, "runs": {"chain": chain}}), encoding="utf-8")
-        monkeypatch.setattr(main, "EVAL_DIR", tmp_path)
+        monkeypatch.setattr(evaluation, "EVAL_DIR", tmp_path)
         row = client.get("/eval/results").json()[0]
         if status == "measured":
             assert row["brand_accuracy"] == chain["brand"]["p"] and len(row["brand_accuracy_ci"]) == 2
