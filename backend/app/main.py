@@ -4,7 +4,6 @@ from __future__ import annotations
 import logging
 import os
 import re
-import threading
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
@@ -30,13 +29,13 @@ from .whatsapp_checkin import cloud as wa_cloud  # noqa: E402
 from .whatsapp_checkin import service as wa  # noqa: E402
 from . import adherence_risk, asr, llm_router, notify  # noqa: E402
 from .llm_router import NoProviderAvailable, Router, _env, configured_providers, provider_names  # noqa: E402
-from .models import (  # noqa: E402
+from .models import (
     ClinicalPatch, MedicineItem, MedicineItemIn, MedicineItemPatch, Patient, PatientCreate, PatientPatch,
-    ReviewerAccount, ReviewerCreate, ReviewIn, RuleItem, StoredFlag,
+    ReviewerAccount, ReviewerCreate, ReviewIn, RuleItem,
 )
-from .next_step import StepContext, next_step  # noqa: E402
-from .refills import counts, refills_due  # noqa: E402
-from .rules import run_rules, start_omissions  # noqa: E402
+from .next_step import next_step
+from .refills import counts
+from .rules import start_omissions
 from . import kidney as kidney_fn  # noqa: E402
 from . import clinical, research, sathi  # noqa: E402
 from .demo_seed import demo_patient_id, seed_demo  # noqa: E402
@@ -49,9 +48,13 @@ from .deps import (
     _item_or_404, _patient_or_404, _reviewer_from_token, _rid, _with_items, current_reviewer, demo_mode,
     family_access, get_store, item_access, require_admin, require_reviewer, who,
 )
+from .household import (
+    _parse_ts, _review_state, _sync_rules, _tickable, adherence_summary, build_weekly_report, is_expired,
+    step_context,
+)
+from .alerts import _maybe_results_email, _notify_emergency, _notify_red_flags, log
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-log = logging.getLogger("oushodh.api")
 
 
 class _RedactTokens(logging.Filter):
@@ -273,25 +276,6 @@ def delete_item(item_id: int, store: Store = Depends(get_store)) -> None:
 
 # ---- rules check ----------------------------------------------------------------------
 
-def _notify_red_flags(pid: int, new_red: list[StoredFlag]) -> None:
-    """n8n doctor_alert webhook: ids and codes only, no patient names or medicine details."""
-    url = _env("N8N_ALERT_WEBHOOK")
-    if not url or not new_red:
-        return
-
-    def send() -> None:
-        try:
-            httpx.post(url, timeout=5, json={
-                "patient_id": pid,
-                "flags": [{"id": f.id, "code": f.code, "severity": f.severity, "routed_to": f.routed_to}
-                          for f in new_red],
-            })
-        except httpx.HTTPError as e:
-            log.warning("n8n alert failed: %s", type(e).__name__)
-
-    threading.Thread(target=send, daemon=True).start()
-
-
 @app.post("/patients/{pid}/check", dependencies=[Depends(family_access), Depends(limit_writes)])
 def run_check(pid: int, store: Store = Depends(get_store)) -> dict:
     """Runs the deterministic rules on CONFIRMED items. New flags start as pending_review."""
@@ -310,27 +294,6 @@ def run_check(pid: int, store: Store = Depends(get_store)) -> dict:
         "flags_new": len(new),
         "review_state": _review_state(store, pid),
     }
-
-
-def kidney_context(store: Store, patient: Patient) -> kidney_fn.KidneyContext:
-    return kidney_fn.context_from(store.latest_kidney_test(patient.id), patient.age, patient.sex)
-
-
-def _sync_rules(store: Store, patient: Patient, confirmed: list[MedicineItem] | None = None) -> list[StoredFlag]:
-    """Runs the rules on the confirmed items with the household's kidney context and stores the result."""
-    if confirmed is None:
-        confirmed = store.list_items(patient.id, confirmed_only=True)
-    rule_items = [RuleItem(**it.model_dump(include=set(RuleItem.model_fields))) for it in confirmed]
-    flags = run_rules(rule_items, patient.age, load_rule_tables(), date.today(), kidney_context(store, patient),
-                      conditions=patient.conditions)
-    return store.sync_flags(patient.id, flags)
-
-
-def _review_state(store: Store, pid: int) -> str:
-    patient = store.get_patient(pid)
-    if patient is None or patient.last_checked_at is None:
-        return "not_checked"
-    return "in_review" if store.list_flags(pid, statuses=("pending_review",)) else "reviewed"
 
 
 @app.get("/patients/{pid}/status", dependencies=[Depends(family_access)])
@@ -440,23 +403,6 @@ def review_flag(flag_id: int, body: ReviewIn, rev: ReviewerAccount = Depends(cur
     return _with_items(store, [updated])[0]
 
 
-def _maybe_results_email(store: Store, pid: int) -> None:
-    """Once a person has decided the last pending finding: one email per batch of decisions,
-    only with the family's opt-in. Counts and brand names only; never notes or explanations."""
-    if not notify.configured():
-        return
-    p = store.get_patient(pid)
-    if p is None or p.is_demo or not (p.family_email and p.email_opt_in) or _review_state(store, pid) != "reviewed":
-        return
-    decided = [f.reviewed_at for f in store.list_flags(pid, statuses=("confirmed", "dismissed")) if f.reviewed_at]
-    if not decided or not store.notification_once(pid, "results_ready", str(max(decided))):
-        return
-    findings = [{"code": f["code"], "brands": [i["brand"] for i in f["items"]]}
-                for f in _with_items(store, store.list_flags(pid, statuses=("confirmed",)))]
-    subject, text = notify.results_ready(pid, findings)
-    notify.send(notify.Email(p.family_email, subject, text))
-
-
 @app.post("/flags/{flag_id}/undo")
 def undo_review(flag_id: int, reviewer: str | None = Query(None), rev: ReviewerAccount = Depends(current_reviewer),
                 store: Store = Depends(get_store)) -> dict:
@@ -555,31 +501,6 @@ def add_bp(pid: int, body: BPIn | None = Body(default=None), systolic: int | Non
 @app.get("/patients/{pid}/report", dependencies=[Depends(family_access)])
 def weekly_report(pid: int, store: Store = Depends(get_store)) -> dict:
     return build_weekly_report(store, pid)
-
-
-def build_weekly_report(store: Store, pid: int) -> dict:
-    p = _patient_or_404(store, pid)
-    items = store.list_items(pid, confirmed_only=True)
-    all_flags = store.list_flags(pid, active_only=False)
-    refills = [{"brand": it.brand, "generic": it.generic, "pills_left": it.pills_left, "days_left": days}
-               for it, days in refills_due(items, within=7)]
-    doses = None
-    if p.is_demo:
-        scheduled = sum(len(it.schedule) for it in items) * 7
-        doses = {"scheduled": scheduled, "taken": max(scheduled - 4, 0), "is_demo": True,
-                 "label": "Demo numbers — dose tracking is not built yet"}
-    return {
-        "patient": {"id": p.id, "name": p.name, "name_bn": p.name_bn, "age": p.age},
-        "bp": {"readings": store.list_bp(pid), "target": {"systolic": 140, "diastolic": 90}},
-        "doses": doses,
-        "flags": {
-            "confirmed_open": sum(f.status == "confirmed" and f.active for f in all_flags),
-            "resolved": sum(f.status == "confirmed" and not f.active for f in all_flags),
-            "reviewed": sum(f.status in ("confirmed", "dismissed") for f in all_flags),
-        },
-        "refills_due": refills,
-        "demo_label": DEMO_LABEL if p.is_demo else None,
-    }
 
 
 # ---- scan -----------------------------------------------------------------------------
@@ -770,50 +691,6 @@ def set_model_preference(body: ModelPreference, store: Store = Depends(get_store
 
 # ---- Sathi: next step, app guide, bridge to humans --------------------------------------
 
-def _parse_ts(value) -> datetime | None:
-    if value is None:
-        return None
-    if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-    return datetime.fromisoformat(str(value))
-
-
-def step_context(store: Store, pid: int) -> StepContext:
-    p = _patient_or_404(store, pid)
-    items = store.list_items(pid)
-    unconfirmed = [i for i in items if not i.confirmed]
-    confirmed = [i for i in items if i.confirmed]
-    last_emergency = _parse_ts(store.last_sathi_event(pid, "emergency"))
-    unread = sum(1 for q in store.list_questions(pid) if q["reply"] and not q["reply_seen_at"])
-    state = _review_state(store, pid)
-    seen = _parse_ts(p.results_seen_at)
-    confirmed_flags = store.list_flags(pid, statuses=("confirmed",))
-    unseen = [f for f in confirmed_flags if f.reviewed_at and (seen is None or _parse_ts(f.reviewed_at) > seen)]
-    # when the review finished: the last decision, or the check itself when nothing was found
-    decided = [_parse_ts(f.reviewed_at) for f in store.list_flags(pid, statuses=("confirmed", "dismissed"))
-               if f.reviewed_at]
-    done_at = max(decided) if decided else _parse_ts(p.last_checked_at)
-    finished_unseen = state == "reviewed" and done_at is not None and (seen is None or done_at > seen)
-    last_check = _parse_ts(p.last_checked_at)
-    newest_confirmed = _parse_ts(store.newest_item_at(pid, confirmed_only=True))
-    return StepContext(
-        emergency_recent=bool(last_emergency and last_emergency > datetime.now(timezone.utc) - timedelta(hours=24)),
-        unread_replies=unread,
-        unseen_results=len(unseen),
-        results_ready=bool(unseen) or finished_unseen,
-        unconfirmed=len(unconfirmed),
-        unconfirmed_need_check=sum(1 for i in unconfirmed if i.needs_review),
-        any_items=bool(items),
-        ready_to_send=bool(confirmed) and (last_check is None
-                                           or (newest_confirmed is not None and newest_confirmed > last_check)),
-        in_review=state == "in_review",
-        reviewed=state == "reviewed",
-        passport_seen=p.passport_seen_at is not None,
-        refills=[(it.brand, days) for it, days in refills_due(confirmed)],
-        doses_unticked_today=_unticked_today(store, pid, confirmed),
-    )
-
-
 @app.get("/patients/{pid}/next-step", dependencies=[Depends(family_access)])
 def get_next_step(pid: int, lang: Literal["bn", "en"] = "bn", phrase: bool = False,
                   store: Store = Depends(get_store)) -> dict:
@@ -830,21 +707,6 @@ class AskIn(BaseModel):
     patient_id: int | None = None  # None: a visitor on a public page (landing, docs), no household yet
     question: str = Field(min_length=1, max_length=500)
     lang: Literal["bn", "en"] = "bn"
-
-
-def _notify_emergency(pid: int, event: str = "sathi_emergency") -> None:
-    """n8n alert so the family contact and a reviewer hear about it. Ids only."""
-    url = _env("N8N_ALERT_WEBHOOK")
-    if not url:
-        return
-
-    def send() -> None:
-        try:
-            httpx.post(url, timeout=5, json={"patient_id": pid, "event": event, "flags": []})
-        except httpx.HTTPError as e:
-            log.warning("n8n emergency alert failed: %s", type(e).__name__)
-
-    threading.Thread(target=send, daemon=True).start()
 
 
 @app.post("/assistant/ask", dependencies=[Depends(limit_sathi)])
@@ -947,18 +809,6 @@ def eval_sathi() -> list[dict]:
 
 
 # ---- 6C: AI assist for reviewers, BP photos, passport, emergency page, FHIR -------------
-
-def is_expired(item: MedicineItem, today: date | None = None) -> bool:
-    """Expiry is printed as a month (YYYY-MM): usable to the end of that month."""
-    if not item.expiry:
-        return False
-    try:
-        y, m = (int(x) for x in item.expiry.split("-")[:2])
-    except ValueError:
-        return False
-    t = today or date.today()
-    return (y, m) < (t.year, t.month)
-
 
 @app.patch("/patients/{pid}", dependencies=[Depends(family_access), Depends(limit_writes)])
 def patch_patient(pid: int, body: PatientPatch, store: Store = Depends(get_store)) -> dict:
@@ -1468,23 +1318,6 @@ def add_kidney_test(pid: int, body: KidneyTestIn, rev: ReviewerAccount = Depends
 # ---- 12D: taken / missed ticks and adherence ------------------------------------------------
 
 DOSE_DAYS_BACK = 7      # a family can tick today and the previous 7 days
-ADHERENCE_DAYS = 14     # the reviewer's adherence window
-
-
-def _tickable(it: MedicineItem) -> bool:
-    """Only medicines on the pharmacist-approved schedule can be ticked."""
-    return counts(it) and bool(it.schedule) and it.schedule_approved_at is not None
-
-
-def _unticked_today(store: Store, pid: int, confirmed: list[MedicineItem]) -> int:
-    approved = [it for it in confirmed if _tickable(it)]
-    if not approved:
-        return 0
-    day = date.today().isoformat()
-    ticked = {(d["item_id"], d["slot"]) for d in store.list_doses(pid, since=day) if d["day"] == day}
-    return sum(1 for it in approved for slot in it.schedule if (it.id, slot) not in ticked)
-
-
 class DoseIn(BaseModel):
     item_id: int
     day: date
@@ -1517,37 +1350,6 @@ def list_doses(pid: int, days: int = Query(7, ge=1, le=DOSE_DAYS_BACK + 1), stor
     """The family's own ticks. Never percentages: adherence numbers are for the pharmacist only."""
     _patient_or_404(store, pid)
     return store.list_doses(pid, since=(date.today() - timedelta(days=days - 1)).isoformat())
-
-
-def adherence_summary(store: Store, pid: int, days: int = ADHERENCE_DAYS) -> dict:
-    """Per medicine over the last `days`: taken / (taken + missed) with a 95% Wilson interval,
-    and how many of the expected doses were recorded at all, so missing data is visible."""
-    start = date.today() - timedelta(days=days - 1)
-    events = store.list_doses(pid, since=start.isoformat())
-    meds, all_taken, all_missed, all_expected = [], 0, 0, 0
-    for it in store.list_items(pid, confirmed_only=True):
-        if not _tickable(it):
-            continue
-        approved_on = _parse_ts(it.schedule_approved_at).date()  # type: ignore[union-attr]
-        first = max(start, approved_on)
-        expected = max((date.today() - first).days + 1, 0) * len(it.schedule)
-        mine = [e for e in events if e["item_id"] == it.id]
-        taken = sum(e["status"] == "taken" for e in mine)
-        missed = sum(e["status"] == "missed" for e in mine)
-        recorded = taken + missed
-        meds.append({
-            "item_id": it.id, "brand": it.brand, "generic": it.generic,
-            "taken": taken, "missed": missed, "recorded": recorded, "expected": expected,
-            "adherence": proportion(it.brand, taken, recorded) if recorded else None,
-        })
-        all_taken, all_missed, all_expected = all_taken + taken, all_missed + missed, all_expected + expected
-    recorded = all_taken + all_missed
-    return {
-        "days": days,
-        "medicines": meds,
-        "household": {"taken": all_taken, "missed": all_missed, "recorded": recorded, "expected": all_expected,
-                      "adherence": proportion("household", all_taken, recorded) if recorded else None},
-    }
 
 
 @app.get("/patients/{pid}/adherence", dependencies=[Depends(require_reviewer)])
