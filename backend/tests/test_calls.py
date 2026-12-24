@@ -99,9 +99,9 @@ def test_full_call_records_doses_with_source_call(client, store):
 
 
 def test_nine_sends_the_emergency_message_and_alert(client, monkeypatch):
-    from app import main
+    from app.routes import calls as call_routes
     sent = []
-    monkeypatch.setattr(main, "_notify_emergency", lambda pid, event="sathi_emergency": sent.append((pid, event)))
+    monkeypatch.setattr(call_routes, "_notify_emergency", lambda pid, event="sathi_emergency": sent.append((pid, event)))
     pid, _ = approved_household(client)
     client.put(f"/patients/{pid}/calls/settings", json=CONSENT)
     a = client.post(f"/patients/{pid}/calls/test").json()
