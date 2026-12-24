@@ -10,7 +10,7 @@ import logging
 import re
 import threading
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 from ..refills import counts, refills_due
 from ..rules import _expiry_end
@@ -284,14 +284,25 @@ def mark_no_reply(store: Store, pid: int, older_than: datetime) -> int:
     return len(stale)
 
 
-def weekly_numbers(store: Store, pid: int, today: date) -> tuple[int, int, int]:
-    since = (today - timedelta(days=6)).isoformat()
-    doses = store.list_doses(pid, since=since)
-    taken = sum(1 for d in doses if d["status"] == "taken")
-    expected = sum(len(it.schedule) * 7 for it in store.list_items(pid, confirmed_only=True)
-                   if counts(it) and it.schedule_approved_at)
+def weekly_numbers(store: Store, pid: int, at: datetime) -> tuple[int, int, int]:
+    """(doses taken, doses due, BP readings) of the last seven days, for the medicines taken now. A dose is due
+    once its time has come after the pharmacist approved it, so a new plan is not reported as a missed week."""
+    days = [at.date() - timedelta(days=n) for n in range(7)]
+    since = days[-1].isoformat()
+    due: set[tuple[int, str, str]] = set()
+    current: set[int] = set()
+    for it in store.list_items(pid, confirmed_only=True):
+        approved = checks.approved_time(it)
+        if not counts(it) or approved is None:
+            continue
+        current.add(it.id)
+        due |= {(it.id, day.isoformat(), slot) for day in days for slot in it.schedule
+                if approved <= datetime.combine(day, checks.slot_time(slot), DHAKA) <= at}
+    answered = {(d["item_id"], d["day"], d["slot"]): d["status"] for d in store.list_doses(pid, since=since)
+                if d["item_id"] in current}
+    taken = sum(1 for status in answered.values() if status == "taken")
     bp = len(store.list_bp(pid, limit=50, since=since))
-    return taken, expected, bp
+    return taken, len(due | set(answered)), bp
 
 
 def run_due(store: Store, at: datetime | None = None) -> dict:
@@ -320,7 +331,7 @@ def run_due(store: Store, at: datetime | None = None) -> dict:
             if soon and store.notification_once(pid, "sms_expiry", week):
                 out["expiry"] += _to_caregivers(store, pid, texts.expiry(len(soon)), "expiry", fallback_elder=True)
         if at.weekday() == 4 and at.hour >= 18 and store.notification_once(pid, "sms_weekly", week):
-            out["weekly"] += _to_caregivers(store, pid, texts.weekly(*weekly_numbers(store, pid, at.date())), "weekly",
+            out["weekly"] += _to_caregivers(store, pid, texts.weekly(*weekly_numbers(store, pid, at)), "weekly",
                                             fallback_elder=True)
     return out
 
