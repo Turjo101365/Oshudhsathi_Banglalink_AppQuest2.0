@@ -174,7 +174,7 @@ def test_store_is_built_once_when_a_burst_of_requests_wakes_the_api(monkeypatch,
     import threading
     import time
 
-    from app import main
+    from app import deps
     from app.store import Store
 
     built = []
@@ -184,10 +184,10 @@ def test_store_is_built_once_when_a_burst_of_requests_wakes_the_api(monkeypatch,
         time.sleep(0.05)
         return Store(tmp_path / "burst.db")
 
-    monkeypatch.setattr(main, "_store", None)
-    monkeypatch.setattr(main, "_open_store", slow_open)
+    monkeypatch.setattr(deps, "_store", None)
+    monkeypatch.setattr(deps, "_open_store", slow_open)
     got = []
-    threads = [threading.Thread(target=lambda: got.append(main.get_store())) for _ in range(20)]
+    threads = [threading.Thread(target=lambda: got.append(deps.get_store())) for _ in range(20)]
     for t in threads:
         t.start()
     for t in threads:
