@@ -21,9 +21,8 @@ from pydantic import BaseModel, Field
 
 from .applink import client, config, phonebook, service, texts
 from .applink.client import ApplinkError, OtpFailed
-from .main import (
-    _notify_emergency, _patient_or_404, _reviewer_from_token, _same, family_access, get_store, require_admin,
-)
+from .deps import _patient_or_404, _reviewer_from_token, _same, family_access, get_store, require_admin
+from .main import _notify_emergency
 from .ratelimit import limit_writes
 from .store import Store, now
 
