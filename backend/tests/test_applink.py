@@ -483,3 +483,31 @@ def test_no_answer_is_kept_for_a_night_before_the_plan_was_approved(store, demo)
     store._exec("DELETE FROM dose_events WHERE patient_id = ?", (demo,))
     _approve(store, demo, _at(today - timedelta(days=1), "22:00"))
     assert checks.current_slot(store, demo, _at(today, "00:20")) is None
+
+
+def test_weekly_numbers_count_only_doses_that_were_due(store, demo):
+    friday = datetime.now(checks.DHAKA).date() - timedelta(days=7)
+    store._exec("DELETE FROM dose_events WHERE patient_id = ?", (demo,))
+    items = [it for it in store.list_items(demo, confirmed_only=True) if service.counts(it) and it.schedule_approved_at]
+    morning = sum("morning" in it.schedule for it in items)
+    noon = sum("noon" in it.schedule for it in items)
+    _approve(store, demo, _at(friday, "07:00"))
+    # approved this morning, sent at 18:00: tonight's doses and the six days before the plan do not count
+    assert service.weekly_numbers(store, demo, _at(friday, "18:00"))[:2] == (0, morning + noon)
+    checks.record_slot(store, demo, friday.isoformat(), "morning", "taken", "sms")
+    assert service.weekly_numbers(store, demo, _at(friday, "18:00"))[:2] == (morning, morning + noon)
+
+
+def test_weekly_numbers_leave_out_a_stopped_medicine(store, demo):
+    friday = datetime.now(checks.DHAKA).date() - timedelta(days=7)
+    store._exec("DELETE FROM dose_events WHERE patient_id = ?", (demo,))
+    _approve(store, demo, _at(friday - timedelta(days=30), "10:00"))
+    for back in range(7):
+        for slot in checks.SLOTS:
+            checks.record_slot(store, demo, (friday - timedelta(days=back)).isoformat(), slot, "taken", "sms")
+    taken, expected, _ = service.weekly_numbers(store, demo, _at(friday, "18:00"))
+    assert taken == expected
+    gone = next(it for it in store.list_items(demo, confirmed_only=True) if service.counts(it) and it.schedule_approved_at)
+    store._exec("UPDATE items SET stopped = ? WHERE id = ?", (True, gone.id))
+    after, due, _ = service.weekly_numbers(store, demo, _at(friday, "18:00"))
+    assert after == due == taken - 7 * len(gone.schedule)
