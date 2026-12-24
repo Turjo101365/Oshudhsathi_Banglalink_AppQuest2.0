@@ -153,17 +153,17 @@ def test_health_reports_names_not_keys(client, monkeypatch):
 
 
 def test_editing_an_item_that_was_removed_meanwhile_is_404_not_500(client, store, monkeypatch):
-    from app import main as main_mod
+    from app.routes import patients as routes
     pid = make_patient(client)
     iid = add(client, pid, "Napa")["id"]
-    real = main_mod.resolve_brand
+    real = routes.resolve_brand
 
     def slow_resolve(brand, strength, store=None):
         store_ = store
         store_.delete_item(iid)  # the family tapped "remove" while the lookup ran
         return real(brand, strength, store_)
 
-    monkeypatch.setattr(main_mod, "resolve_brand", slow_resolve)
+    monkeypatch.setattr(routes, "resolve_brand", slow_resolve)
     r = client.patch(f"/items/{iid}", json={"brand": "Rupadin"})
     assert r.status_code == 404, r.text
 
